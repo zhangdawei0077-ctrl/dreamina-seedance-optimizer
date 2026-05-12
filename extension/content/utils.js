@@ -4,7 +4,20 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 (function () {
   const STORAGE_KEY = 'dreaminaStudioDataV1';
   const AUTH_KEY = 'dreaminaStudioAuthV1';
-  const API_BASE = 'http://47.94.22.197/dreamina';
+  const DEFAULT_API_BASE = 'http://localhost:3001/dreamina';
+  const API_BASE_STORAGE_KEY = 'dreamina_api_base';
+  let _apiBase = null;
+
+  async function getApiBase() {
+    if (_apiBase) return _apiBase;
+    try {
+      const stored = await chrome.storage.local.get(API_BASE_STORAGE_KEY);
+      _apiBase = stored[API_BASE_STORAGE_KEY] || DEFAULT_API_BASE;
+    } catch {
+      _apiBase = DEFAULT_API_BASE;
+    }
+    return _apiBase;
+  }
   const VERSION = '0.2.0';
   const TARGET_MODEL = 'Dreamina Seedance 2.0';
   const DOCK_ID = 'dreamina-studio-root';

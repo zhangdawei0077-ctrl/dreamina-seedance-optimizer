@@ -3,15 +3,16 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
 (function () {
   const { constants, state, utils } = window.__DreaminaStudio;
-  const { AUTH_KEY, API_BASE } = constants;
+  const { AUTH_KEY, getApiBase } = constants;
   const { sendBackgroundMessage } = utils;
 
   async function apiCall(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (state.auth?.token) headers['Authorization'] = `Bearer ${state.auth.token}`;
+    const base = await getApiBase();
     const resp = await sendBackgroundMessage({
       type: 'dreaminaStudio:apiProxy',
-      url: `${API_BASE}${path}`,
+      url: `${base}${path}`,
       method: options.method || 'GET',
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined

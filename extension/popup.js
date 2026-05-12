@@ -1,5 +1,11 @@
 const AUTH_KEY = 'dreaminaStudioAuthV1';
-const API_BASE = 'http://47.94.22.197/dreamina';
+const DEFAULT_API_BASE = 'http://localhost:3001/dreamina';
+const API_BASE_STORAGE_KEY = 'dreamina_api_base';
+
+async function getApiBase() {
+  const stored = await chrome.storage.local.get(API_BASE_STORAGE_KEY);
+  return stored[API_BASE_STORAGE_KEY] || DEFAULT_API_BASE;
+}
 
 const $ = (s) => document.querySelector(s);
 const loginView = $('#loginView');
@@ -48,7 +54,8 @@ async function checkAuth() {
   const auth = stored[AUTH_KEY];
   if (!auth?.token) return null;
   try {
-    const data = await apiProxy(`${API_BASE}/api/auth/me`, {
+    const apiBase = await getApiBase();
+    const data = await apiProxy(`${apiBase}/api/auth/me`, {
       headers: { Authorization: `Bearer ${auth.token}` }
     });
     if (data?.ok && data.user) {
@@ -62,7 +69,8 @@ async function checkAuth() {
 
 async function fetchCredits(token) {
   try {
-    const data = await apiProxy(`${API_BASE}/api/credits/platforms`, {
+    const apiBase = await getApiBase();
+    const data = await apiProxy(`${apiBase}/api/credits/platforms`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     if (data?.ok && data.credits) {
@@ -89,7 +97,8 @@ async function handleLogin() {
   btn.disabled = true;
   btn.textContent = '登录中...';
   try {
-    const data = await apiProxy(`${API_BASE}/api/auth/login`, {
+    const apiBase = await getApiBase();
+    const data = await apiProxy(`${apiBase}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
