@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg: rgba(248, 246, 242, 0.98);
+    --card: rgba(255, 252, 247, 0.98);
+    --line: rgba(34, 29, 24, 0.08);
+    --text: #201c18;
+    --muted: #7d756b;
+    --accent: #141414;
+    --brand: #7aa6ff;
+    --ok: #2b8a5a;
+    --error: #b63a3a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 340px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .header-left h1 {
+    font-size: 14px; font-weight: 600; line-height: 1.2;
+  }
+  .header-left p {
+    font-size: 11px; color: var(--muted); margin-top: 2px;
+  }
+  .btn-ghost {
+    background: none; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 11px; padding: 4px 10px; cursor: pointer; color: var(--muted);
+    transition: background 0.15s;
+  }
+  .btn-ghost:hover { background: rgba(34,29,24,0.04); }
+  .btn-logout { color: var(--error); }
+  .body { padding: 16px 20px; }
+
+  #loginView .field { margin-bottom: 14px; }
+  #loginView label {
+    display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500;
+  }
+  #loginView input {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--text); outline: none;
+    transition: border-color 0.15s;
+  }
+  #loginView input:focus { border-color: var(--brand); }
+  #loginView .btn-primary {
+    width: 100%; padding: 9px; font-size: 13px; font-weight: 600;
+    border: none; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: #fff;
+    transition: opacity 0.15s;
+  }
+  #loginView .btn-primary:hover { opacity: 0.85; }
+  #loginView .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .error-msg {
+    display: none; color: var(--error); font-size: 12px; margin-bottom: 12px;
+    padding: 6px 8px; background: rgba(182,58,58,0.06); border-radius: 6px;
+  }
+
+  #creditsView { display: none; }
+  .platform-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .platform-row:last-child { border-bottom: none; }
+  .platform-info { display: flex; flex-direction: column; gap: 2px; }
+  .platform-name { font-size: 14px; font-weight: 600; }
+  .platform-credits { font-size: 12px; color: var(--muted); }
+  .platform-credits strong { color: #c4a46e; font-weight: 600; }
+  .btn-go {
+    padding: 6px 14px; font-size: 12px; font-weight: 500;
+    border: none; border-radius: 6px; cursor: pointer;
+    background: var(--accent); color: #fff;
+    transition: opacity 0.15s; white-space: nowrap;
+  }
+  .btn-go:hover { opacity: 0.85; }
+
+  .footer {
+    padding: 8px 20px 14px;
+    font-size: 11px; color: var(--muted); text-align: center;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <div id="loginView">
+    <div class="header">
+      <div class="header-left">
+        <h1>视频去水印下载助手</h1>
+        <p>请使用比特浏览器账号密码登录</p>
+      </div>
+    </div>
+    <div class="body">
+      <div id="loginError" class="error-msg"></div>
+      <div class="field">
+        <label for="authUsername">用户名</label>
+        <input id="authUsername" type="text" placeholder="请输入下发的账号" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="authPassword">密码</label>
+        <input id="authPassword" type="password" placeholder="请输入下发的密码" autocomplete="current-password" />
+      </div>
+      <button id="authSubmit" class="btn-primary" type="button">登录</button>
+    </div>
+    <div class="footer">请使用比特浏览器账号密码登录</div>
+  </div>
+
+  <div id="creditsView">
+    <div class="header">
+      <div class="header-left">
+        <h1>视频去水印下载助手</h1>
+        <p id="welcomeText">欢迎</p>
+      </div>
+      <button id="logoutBtn" class="btn-ghost btn-logout" type="button">退出</button>
+    </div>
+    <div class="body">
+      <div class="platform-row">
+        <div class="platform-info">
+          <span class="platform-name">即梦</span>
+          <span class="platform-credits">积分：<strong id="creditsDreamina">--</strong></span>
+        </div>
+        <button class="btn-go" data-url="https://dreamina.com/seedance">进入</button>
+      </div>
+      <div class="platform-row">
+        <div class="platform-info">
+          <span class="platform-name">LibTV</span>
+          <span class="platform-credits">积分：<strong id="creditsLibtv">--</strong></span>
+        </div>
+        <button class="btn-go" data-url="https://www.liblib.tv/">进入</button>
+      </div>
+      <div class="platform-row">
+        <div class="platform-info">
+          <span class="platform-name">Lovart</span>
+          <span class="platform-credits">积分：<strong id="creditsLovart">--</strong></span>
+        </div>
+        <button class="btn-go" data-url="https://www.lovart.ai/zh/home?ls=1">进入</button>
+      </div>
+    </div>
+    <div class="footer">无水印高清视频下载</div>
+  </div>
+
+<script src="popup.js"></script>
+</body>
+</html>

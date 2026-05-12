@@ -1,0 +1,539 @@
+/* ===== 1. CSS Variables / Design Tokens ===== */
+:root {
+  --dreamina-studio-bg: rgba(248, 246, 242, 0.96);
+  --dreamina-studio-card: rgba(255, 252, 247, 0.96);
+  --dreamina-studio-line: rgba(34, 29, 24, 0.08);
+  --dreamina-studio-line-strong: rgba(34, 29, 24, 0.16);
+  --dreamina-studio-text: #201c18;
+  --dreamina-studio-muted: #7d756b;
+  --dreamina-studio-accent: #141414;
+  --dreamina-studio-accent-soft: #f1ebe2;
+  --dreamina-studio-brand: #7aa6ff;
+  --dreamina-studio-ok: #2b8a5a;
+  --dreamina-studio-warn: #ab6c1d;
+  --dreamina-studio-error: #b63a3a;
+  --dreamina-studio-shadow: 0 26px 60px rgba(33, 27, 21, 0.12);
+}
+
+/* ===== 2. Root Container & Minimized State ===== */
+#dreamina-studio-root {
+  position: fixed;
+  z-index: 2147483645;
+  min-width: 320px;
+  min-height: 200px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(244, 240, 234, 0.96));
+  border: 1px solid var(--dreamina-studio-line);
+  border-radius: 24px;
+  box-shadow: var(--dreamina-studio-shadow);
+  transition: height 0.22s ease;
+}
+
+#dreamina-studio-root.dreamina-studio-minimized {
+  height: auto !important;
+  min-height: 0;
+}
+
+#dreamina-studio-root.dreamina-studio-minimized .dreamina-studio-shell > *:not(.dreamina-studio-header) {
+  display: none !important;
+}
+
+#dreamina-studio-root,
+#dreamina-studio-root * {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+/* ===== 3. Shell Layout ===== */
+.dreamina-studio-shell {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 12px;
+  padding: 14px;
+  color: var(--dreamina-studio-text);
+}
+
+/* ===== 4. Header ===== */
+.dreamina-studio-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  cursor: move;
+  user-select: none;
+}
+
+.dreamina-studio-header h1,
+.dreamina-studio-section-head h3,
+.dreamina-studio-drawer h2 {
+  margin: 0;
+}
+
+.dreamina-studio-header h1 {
+  font-size: 30px;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.dreamina-studio-eyebrow {
+  margin-bottom: 8px;
+  color: #8b8276;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ===== 5. Toolbar & Buttons ===== */
+.dreamina-studio-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dreamina-studio-segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 300px;
+}
+
+.dreamina-studio-segmented button,
+.dreamina-studio-primary,
+.dreamina-studio-ghost {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--dreamina-studio-line-strong);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dreamina-studio-segmented button,
+.dreamina-studio-ghost {
+  background: rgba(255,255,255,0.82);
+  color: var(--dreamina-studio-text);
+}
+
+.dreamina-studio-segmented button.active {
+  background: #181614;
+  color: #fff8ef;
+  border-color: #181614;
+}
+
+.dreamina-studio-primary {
+  background: linear-gradient(180deg, #111111, #27211b);
+  color: #fff8ef;
+}
+
+.dreamina-studio-ghost.danger {
+  color: var(--dreamina-studio-error);
+}
+
+.dreamina-studio-header-actions,
+.dreamina-studio-inline-actions,
+.dreamina-studio-button-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ===== 6. Badges & Status ===== */
+.dreamina-studio-badge {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--dreamina-studio-line);
+  background: rgba(255,255,255,0.84);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dreamina-studio-badge-strong {
+  background: #181614;
+  color: #fff8ef;
+  border-color: #181614;
+}
+
+.dreamina-studio-status-ok {
+  color: var(--dreamina-studio-ok);
+}
+
+.dreamina-studio-status-warn {
+  color: var(--dreamina-studio-warn);
+}
+
+.dreamina-studio-status-error {
+  color: var(--dreamina-studio-error);
+}
+
+/* ===== 7. Workspace & Cards ===== */
+.dreamina-studio-workspace,
+.dreamina-studio-main {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+
+.dreamina-studio-main {
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+}
+
+.dreamina-studio-header,
+.dreamina-studio-card,
+.dreamina-studio-native,
+.dreamina-studio-footer,
+.dreamina-studio-drawer {
+  border: 1px solid var(--dreamina-studio-line);
+  background: var(--dreamina-studio-card);
+  border-radius: 24px;
+}
+
+.dreamina-studio-native,
+.dreamina-studio-card {
+  min-height: 0;
+  padding: 14px;
+}
+
+.dreamina-studio-subtitle,
+.dreamina-studio-section-head p,
+.dreamina-studio-footer,
+.dreamina-studio-list-card small,
+.dreamina-studio-preview,
+.dreamina-studio-empty {
+  color: var(--dreamina-studio-muted);
+}
+
+.dreamina-studio-section-head,
+.dreamina-studio-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dreamina-studio-section-head.compact {
+  margin-bottom: 10px;
+}
+
+.dreamina-studio-preview {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(250, 246, 240, 0.72);
+  border: 1px solid var(--dreamina-studio-line);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+/* ===== 8. Scrollable Containers ===== */
+.dreamina-studio-native-host,
+.dreamina-studio-preview,
+.dreamina-studio-drawer-body,
+.dreamina-studio-list {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.dreamina-studio-native-host::-webkit-scrollbar,
+.dreamina-studio-preview::-webkit-scrollbar,
+.dreamina-studio-drawer-body::-webkit-scrollbar,
+.dreamina-studio-list::-webkit-scrollbar {
+  display: none;
+}
+
+.dreamina-studio-native-host *,
+.dreamina-studio-preview *,
+.dreamina-studio-drawer-body *,
+.dreamina-studio-list * {
+  scrollbar-width: none;
+}
+
+.dreamina-studio-native-host *::-webkit-scrollbar,
+.dreamina-studio-preview *::-webkit-scrollbar,
+.dreamina-studio-drawer-body *::-webkit-scrollbar,
+.dreamina-studio-list *::-webkit-scrollbar {
+  display: none;
+}
+
+/* ===== 9. Prompt Module: Stream Output ===== */
+.dreamina-studio-stream-output {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--dreamina-studio-line);
+  background: rgba(250, 246, 240, 0.72);
+  color: var(--dreamina-studio-text);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.dreamina-studio-stream-output::-webkit-scrollbar {
+  display: none;
+}
+
+.dreamina-studio-stream-output.streaming {
+  border-color: rgba(122, 166, 255, 0.4);
+  box-shadow: 0 0 0 2px rgba(122, 166, 255, 0.1);
+}
+
+.dreamina-studio-stream-output.done {
+  border-color: rgba(43, 138, 90, 0.3);
+}
+
+.dreamina-studio-model-hints {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* ===== 10. Drawer ===== */
+.dreamina-studio-drawer {
+  position: absolute;
+  inset: 126px 14px 58px 14px;
+  padding: 14px;
+  display: none;
+  background: rgba(253, 249, 243, 0.98);
+  backdrop-filter: blur(14px);
+}
+
+.dreamina-studio-drawer[data-open="true"] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+}
+
+.dreamina-studio-drawer-body {
+  display: grid;
+  gap: 12px;
+}
+
+.dreamina-studio-drawer-grid,
+.dreamina-studio-two-col {
+  display: grid;
+  gap: 10px;
+}
+
+.dreamina-studio-drawer-grid {
+  grid-template-columns: minmax(0, 1fr) 180px;
+  align-items: end;
+}
+
+.dreamina-studio-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ===== 11. Drawer Content: List Cards ===== */
+.dreamina-studio-list {
+  display: grid;
+  gap: 10px;
+}
+
+.dreamina-studio-list-card {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--dreamina-studio-line);
+  background: rgba(255,255,255,0.76);
+}
+
+.dreamina-studio-list-card h3,
+.dreamina-studio-list-card p {
+  margin: 0;
+}
+
+.dreamina-studio-list-card h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.dreamina-studio-list-card p {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.dreamina-studio-empty {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px dashed var(--dreamina-studio-line-strong);
+  text-align: center;
+  line-height: 1.55;
+}
+
+/* ===== 12. Form Elements ===== */
+.dreamina-studio-field {
+  display: grid;
+  gap: 8px;
+}
+
+.dreamina-studio-field label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #867c70;
+}
+
+.dreamina-studio-input,
+.dreamina-studio-select,
+.dreamina-studio-textarea {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--dreamina-studio-line-strong);
+  background: rgba(255,255,255,0.9);
+  color: var(--dreamina-studio-text);
+  font-size: 14px;
+  padding: 12px 14px;
+  outline: none;
+}
+
+.dreamina-studio-select {
+  min-height: 48px;
+}
+
+.dreamina-studio-select[size] {
+  min-height: 220px;
+}
+
+.dreamina-studio-textarea {
+  min-height: 120px;
+  resize: none;
+  line-height: 1.55;
+}
+
+/* ===== 13. Footer ===== */
+.dreamina-studio-footer {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.dreamina-studio-footer.tone-ok {
+  color: var(--dreamina-studio-ok);
+}
+
+.dreamina-studio-footer.tone-warn {
+  color: var(--dreamina-studio-warn);
+}
+
+.dreamina-studio-footer.tone-error {
+  color: var(--dreamina-studio-error);
+}
+
+/* ===== 14. Busy State ===== */
+#dreamina-studio-root[data-busy="true"] .dreamina-studio-header {
+  pointer-events: none;
+}
+#dreamina-studio-root[data-busy="true"] .dreamina-studio-inline-actions {
+  pointer-events: auto;
+}
+
+/* ===== 15. Resize Handle ===== */
+.dreamina-studio-resize-handle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  z-index: 10;
+}
+
+.dreamina-studio-resize-handle::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--dreamina-studio-muted);
+  border-bottom: 2px solid var(--dreamina-studio-muted);
+  opacity: 0.5;
+}
+
+/* ===== 16. Bubble Mode ===== */
+#dreamina-studio-root.dreamina-studio-bubble-mode {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: auto !important;
+  border: none !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18) !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+#dreamina-studio-root.dreamina-studio-bubble-mode .dreamina-studio-shell {
+  padding: 0 !important;
+  display: flex !important;
+  gap: 0 !important;
+}
+
+#dreamina-studio-root.dreamina-studio-bubble-mode .dreamina-studio-shell > *:not(.dreamina-studio-bubble) {
+  display: none !important;
+}
+
+#dreamina-studio-root.dreamina-studio-bubble-mode .dreamina-studio-resize-handle {
+  display: none !important;
+}
+
+.dreamina-studio-bubble {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #111111, #27211b);
+  display: grid;
+  place-items: center;
+  cursor: default;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.dreamina-studio-bubble-text {
+  color: #fff8ef;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* ===== 17. Responsive ===== */
+@media (max-width: 1400px) {
+  .dreamina-studio-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dreamina-studio-header,
+  .dreamina-studio-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dreamina-studio-segmented,
+  .dreamina-studio-drawer-grid,
+  .dreamina-studio-two-col {
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "manifest_version": 3,
+  "name": "视频去水印下载助手",
+  "version": "0.2.0",
+  "description": "无水印下载即梦/LibTV/Lovart 视频，支持高清保存",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "cookies",
+    "storage",
+    "tabs",
+    "activeTab",
+    "downloads",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://dreamina.com/*",
+    "https://*.dreamina.com/*",
+    "https://dreamina.capcut.com/*",
+    "https://*.capcut.com/*",
+    "https://dreamina-api.us.capcut.com/*",
+    "https://mweb-api-sg.capcut.com/*",
+    "https://*.tiktokcdn-us.com/*",
+    "https://liblib.tv/*",
+    "https://*.liblib.tv/*",
+    "https://api2.liblib.art/*",
+    "https://*.lovart.ai/*",
+    "https://lovart.ai/*",
+    "http://47.94.22.197/*",
+    "http://localhost:3001/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "视频去水印下载助手"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://dreamina.capcut.com/*",
+        "https://jimeng.jianying.com/*"
+      ],
+      "js": ["interceptor.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://dreamina.capcut.com/*",
+        "https://jimeng.jianying.com/*"
+      ],
+      "css": ["downloader.css"],
+      "js": ["downloader.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://dreamina.com/*",
+        "https://*.dreamina.com/*",
+        "https://dreamina.capcut.com/*",
+        "https://jimeng.jianying.com/*"
+      ],
+      "css": ["content.css"],
+      "js": [
+        "content/event-bus.js",
+        "content/utils.js",
+        "content/storage.js",
+        "content/auth.js",
+        "content/input-detection.js",
+        "content/shell.js",
+        "content/credits/credits-module.js",
+        "content/prompt/prompt-templates.js",
+        "content/prompt/prompt-module.js",
+        "content/download/download-module.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://liblib.tv/*",
+        "https://www.liblib.tv/*"
+      ],
+      "js": [
+        "content/event-bus.js",
+        "content/utils.js",
+        "content/storage.js",
+        "content/auth.js",
+        "content/platform-credits.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.lovart.ai/*",
+        "https://lovart.ai/*"
+      ],
+      "js": [
+        "content/event-bus.js",
+        "content/utils.js",
+        "content/storage.js",
+        "content/auth.js",
+        "content/platform-credits.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["interceptor.js"],
+      "matches": ["https://dreamina.capcut.com/*", "https://jimeng.jianying.com/*"]
+    }
+  ]
+}
