@@ -26,6 +26,11 @@ export class KpiController {
     return this.kpiService.getUserTimeline(userId, query.startDate, query.endDate);
   }
 
+  @Get('credits/trends')
+  getCreditsTrends(@CurrentUser() user: any) {
+    return this.kpiService.getCreditsTrends(user);
+  }
+
   @Get('efficiency/ranking')
   getEfficiencyRanking(@CurrentUser() user: any) {
     return this.kpiService.getEfficiencyRanking(user);

@@ -1,14 +1,23 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
+import { DREAMINA_DOM_ONLY, DREAMINA_DOM_ONLY_CH } from '../common/constants';
 
-const DREAMINA_DOM_ONLY = "AND (platform <> 'dreamina' OR COALESCE(LOWER(source), '') = 'dom')";
-const DREAMINA_DOM_ONLY_CH = "AND (ch.platform <> 'dreamina' OR COALESCE(LOWER(ch.source), '') = 'dom')";
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateDate(val: string | undefined, name: string) {
+  if (val !== undefined && !DATE_RE.test(val)) {
+    throw new BadRequestException(`${name} 格式无效，需为 YYYY-MM-DD`);
+  }
+}
 
 @Injectable()
 export class KpiService {
   constructor(@Inject('PG_POOL') private pool: Pool) {}
 
   async getCredits(user: any, startDate?: string, endDate?: string) {
+    validateDate(startDate, 'startDate');
+    validateDate(endDate, 'endDate');
+
     const dayStart = startDate ? `'${startDate}'::date` : 'CURRENT_DATE';
     const dayEnd = startDate && endDate ? `'${endDate}'::date + INTERVAL '1 day'` : (startDate ? `'${startDate}'::date + INTERVAL '1 day'` : "CURRENT_DATE + INTERVAL '1 day'");
     const monthStart = startDate ? `'${startDate}'::date` : "DATE_TRUNC('month', CURRENT_DATE)";
@@ -84,6 +93,9 @@ export class KpiService {
   }
 
   async getMonitor(user: any, groupId?: number, startDate?: string, endDate?: string) {
+    validateDate(startDate, 'startDate');
+    validateDate(endDate, 'endDate');
+
     let gid = groupId ? groupId : null;
     if (!gid && user?.isLeader && !user?.isAdmin) {
       const gr = await this.pool.query('SELECT id FROM groups WHERE leader_id = $1', [user.id]);
@@ -208,7 +220,7 @@ export class KpiService {
       const videoSec = parseInt(r.month_video_seconds) || 0;
       return {
         user_id: r.user_id, username: r.username, real_name: r.real_name,
-        group_name: r.group_name, month_images: images, month_video_seconds: videoSec,
+        group_id: r.group_id, group_name: r.group_name, month_images: images, month_video_seconds: videoSec,
         month_total_credits: totalCredits,
         img_eff: totalCredits > 0 ? (images / totalCredits) : 0,
         vid_eff: totalCredits > 0 ? (videoSec / totalCredits) : 0,
@@ -217,5 +229,56 @@ export class KpiService {
 
     ranking.sort((a, b) => b.img_eff - a.img_eff);
     return { ok: true, ranking };
+  }
+
+  async getCreditsTrends(user: any) {
+    let groupFilter = '';
+    const params: any[] = [];
+    if (user?.isLeader && !user?.isAdmin) {
+      const gr = await this.pool.query('SELECT id FROM groups WHERE leader_id = $1', [user.id]);
+      if (gr.rows.length > 0) {
+        groupFilter = 'AND u.group_id = $1';
+        params.push(gr.rows[0].id);
+      }
+    }
+    const userFilter = groupFilter ? `AND ch.user_id IN (SELECT id FROM users WHERE group_id = $${params.length})` : '';
+
+    // Daily trend: current month, group by day
+    const dailyResult = await this.pool.query(`
+      SELECT TO_CHAR(ch.created_at, 'YYYY-MM-DD') AS date,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY}), 0) AS image,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY}), 0) AS video,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 ${DREAMINA_DOM_ONLY}), 0) AS total
+      FROM credits_history ch
+      WHERE ch.created_at >= DATE_TRUNC('month', CURRENT_DATE) ${userFilter}
+      GROUP BY TO_CHAR(ch.created_at, 'YYYY-MM-DD') ORDER BY date
+    `, groupFilter ? [params[0]] : []);
+
+    // Monthly trend: last 6 months
+    const monthlyResult = await this.pool.query(`
+      SELECT TO_CHAR(ch.created_at, 'YYYY-MM') AS month,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY}), 0) AS image,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY}), 0) AS video,
+        COALESCE(SUM(ABS(change_amount)) FILTER (WHERE change_amount < 0 ${DREAMINA_DOM_ONLY}), 0) AS total
+      FROM credits_history ch
+      WHERE ch.created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '5 months' ${userFilter}
+      GROUP BY TO_CHAR(ch.created_at, 'YYYY-MM') ORDER BY month
+    `, groupFilter ? [params[0]] : []);
+
+    return {
+      ok: true,
+      daily: dailyResult.rows.map(r => ({
+        date: r.date,
+        image: parseInt(r.image, 10) || 0,
+        video: parseInt(r.video, 10) || 0,
+        total: parseInt(r.total, 10) || 0,
+      })),
+      monthly: monthlyResult.rows.map(r => ({
+        month: r.month,
+        image: parseInt(r.image, 10) || 0,
+        video: parseInt(r.video, 10) || 0,
+        total: parseInt(r.total, 10) || 0,
+      })),
+    };
   }
 }

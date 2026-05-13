@@ -1,8 +1,6 @@
 import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
-
-const DREAMINA_DOM_ONLY = "AND (platform <> 'dreamina' OR COALESCE(LOWER(source), '') = 'dom')";
-const DREAMINA_DOM_ONLY_CH = "AND (ch.platform <> 'dreamina' OR COALESCE(LOWER(ch.source), '') = 'dom')";
+import { DREAMINA_DOM_ONLY, DREAMINA_DOM_ONLY_CH } from '../common/constants';
 
 @Injectable()
 export class WorkloadService {
@@ -57,6 +55,15 @@ export class WorkloadService {
   async saveWorkload(userId: number, date: string, records: any[]) {
     if (!date || !records?.length) throw new BadRequestException('日期和记录不能为空。');
 
+    // 48h edit window: only allow editing today and yesterday
+    const dateObj = new Date(date + 'T00:00:00');
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 1);
+    cutoff.setHours(0, 0, 0, 0);
+    if (dateObj < cutoff) {
+      throw new BadRequestException('仅可修改今天和昨天的记录。');
+    }
+
     for (const r of records) {
       const groupResult = await this.pool.query('SELECT group_id FROM users WHERE id = $1', [r.userId]);
       const groupId = groupResult.rows[0]?.group_id || null;
@@ -66,7 +73,8 @@ export class WorkloadService {
         VALUES ($1, $2, $3::date, $4, $5, $6, $7)
         ON CONFLICT (user_id, record_date) DO UPDATE SET
           img_count = EXCLUDED.img_count, video_seconds = EXCLUDED.video_seconds,
-          note = EXCLUDED.note, created_by = EXCLUDED.created_by
+          note = EXCLUDED.note, created_by = EXCLUDED.created_by,
+          updated_at = NOW()
       `, [r.userId, groupId, date, r.imgCount || 0, r.videoSeconds || 0, r.note || null, userId]);
     }
 

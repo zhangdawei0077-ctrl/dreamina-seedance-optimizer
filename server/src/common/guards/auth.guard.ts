@@ -11,12 +11,27 @@ export interface JwtPayload {
   groupName: string | null;
 }
 
+const DEV_USERS: Record<string, any> = {
+  admin: { id: 1, username: 'dev', isAdmin: true, isLeader: true, groupId: null, groupName: null },
+  leader: { id: 2, username: 'zhangsan', isAdmin: false, isLeader: true, groupId: 1, groupName: '内容创作组' },
+};
+
+function getDevUser(request: any) {
+  const role = (request.headers['x-dev-role'] || 'admin') as string;
+  return DEV_USERS[role] || DEV_USERS.admin;
+}
+
 @Injectable()
 export class AuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
     const header = request.headers.authorization;
+
     if (!header || !header.startsWith('Bearer ')) {
+      if (process.env.DEV_MODE === 'true') {
+        request.user = getDevUser(request);
+        return true;
+      }
       throw new UnauthorizedException('未提供认证令牌。');
     }
     try {
@@ -32,6 +47,10 @@ export class AuthGuard implements CanActivate {
       };
       return true;
     } catch {
+      if (process.env.DEV_MODE === 'true') {
+        request.user = getDevUser(request);
+        return true;
+      }
       throw new UnauthorizedException('令牌无效或已过期。');
     }
   }

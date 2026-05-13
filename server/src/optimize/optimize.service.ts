@@ -33,9 +33,15 @@ export class OptimizeService {
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new BadRequestException(data?.error?.message || data?.message || `豆包 API 错误 ${response.status}`);
+      const message = data?.error?.message || data?.message || `豆包 API 错误 ${response.status}`;
+      throw new BadRequestException(message);
     }
 
-    return { response, stream: !!stream };
+    if (!stream) {
+      const data = await response.json();
+      return { content: data?.choices?.[0]?.message?.content || '' };
+    }
+
+    return { reader: response.body!.getReader() };
   }
 }

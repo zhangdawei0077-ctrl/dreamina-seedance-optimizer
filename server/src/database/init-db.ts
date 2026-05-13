@@ -137,6 +137,14 @@ export async function initDB() {
     await client.query(`CREATE INDEX IF NOT EXISTS idx_users_active ON users(id) WHERE is_deleted = FALSE;`);
 
     await client.query(`
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='daily_workload' AND column_name='updated_at') THEN
+          ALTER TABLE daily_workload ADD COLUMN updated_at TIMESTAMP DEFAULT NOW();
+        END IF;
+      END $$
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS app_settings (
         key VARCHAR(100) PRIMARY KEY,
         value TEXT NOT NULL,

@@ -1,19 +1,10 @@
 import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
-
-const DREAMINA_DOM_ONLY = "AND (platform <> 'dreamina' OR COALESCE(LOWER(source), '') = 'dom')";
-const DREAMINA_DOM_ONLY_CH = "AND (ch.platform <> 'dreamina' OR COALESCE(LOWER(ch.source), '') = 'dom')";
+import { DREAMINA_DOM_ONLY, DREAMINA_DOM_ONLY_CH, PLATFORM_CREDIT_TYPE_KEYS, VALID_CREDIT_TYPES } from '../common/constants';
 
 function isClose(a: number, b: number, delta: number) {
   return Math.abs(a - b) <= delta;
 }
-
-const PLATFORM_CREDIT_TYPE_KEYS = {
-  dreamina: 'credit_type_dreamina',
-  libtv: 'credit_type_libtv',
-  lovart: 'credit_type_lovart',
-};
-const VALID_CREDIT_TYPES = new Set(['video', 'image']);
 
 @Injectable()
 export class CreditsService {

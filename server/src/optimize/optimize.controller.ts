@@ -14,19 +14,17 @@ export class OptimizeController {
     try {
       const result = await this.optimizeService.optimize(dto.messages, dto.stream ?? false);
 
-      if (!result.stream) {
-        const data = await result.response.json();
-        return res.json({ ok: true, content: data?.choices?.[0]?.message?.content || '' });
+      if ('content' in result) {
+        return res.json({ ok: true, content: result.content });
       }
 
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
 
-      const reader = result.response.body!.getReader();
       try {
         while (true) {
-          const { done, value } = await reader.read();
+          const { done, value } = await result.reader.read();
           if (done) break;
           res.write(value);
         }

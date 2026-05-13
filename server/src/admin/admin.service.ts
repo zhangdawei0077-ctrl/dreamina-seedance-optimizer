@@ -1,8 +1,7 @@
 import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Pool } from 'pg';
 import * as bcrypt from 'bcrypt';
-
-const DREAMINA_DOM_ONLY = "AND (platform <> 'dreamina' OR COALESCE(LOWER(source), '') = 'dom')";
+import { DREAMINA_DOM_ONLY } from '../common/constants';
 
 @Injectable()
 export class AdminService {

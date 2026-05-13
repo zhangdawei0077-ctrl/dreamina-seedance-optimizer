@@ -1,12 +1,6 @@
 import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
-
-const PLATFORM_CREDIT_TYPE_KEYS = {
-  dreamina: 'credit_type_dreamina',
-  libtv: 'credit_type_libtv',
-  lovart: 'credit_type_lovart',
-};
-const VALID_CREDIT_TYPES = new Set(['video', 'image']);
+import { PLATFORM_CREDIT_TYPE_KEYS, VALID_CREDIT_TYPES } from '../common/constants';
 
 @Injectable()
 export class SettingsService {
