@@ -82,6 +82,22 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
     return null;
   }
 
+  function extractCreditsDetailConsistent(d) {
+    try {
+      const vipCredits = d?.credits_detail?.vip_credits;
+      if (!Array.isArray(vipCredits) || !vipCredits.length) return null;
+      const item = vipCredits[0];
+      const vip = asNonNegativeNumber(item?.vip_credit);
+      const residual = asNonNegativeNumber(item?.residual_credits);
+      if (vip === null || residual === null) return null;
+      if (vip !== residual) {
+        console.warn('[Credits] vip_credit !== residual_credits, skip:', vip, residual);
+        return null;
+      }
+      return vip;
+    } catch { return null; }
+  }
+
   function extractCreditsFromResponse(data) {
     if (!data || typeof data !== 'object') return null;
     const code = data.code ?? data.ret ?? data.status ?? data.error_code;
@@ -89,6 +105,10 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
     const d = data.data || data.result || data;
     if (!d || typeof d !== 'object') return null;
+
+    // 优先检查 credits_detail 结构，确保 vip_credit 与 residual_credits 一致
+    const consistent = extractCreditsDetailConsistent(d);
+    if (consistent !== null) return consistent;
 
     if (typeof d.credit === 'number' && d.credit >= 0) return d.credit;
     if (typeof d.credits === 'number' && d.credits >= 0) return d.credits;
