@@ -28,33 +28,17 @@ async function api(method, path, body) {
 }
 
 // ===== Dev mode =====
-function isDevMode() {
-  return window.location.search.includes('dev');
-}
-function getDevRole() {
-  const m = window.location.search.match(/dev=(\w+)/);
-  return m ? m[1] : 'admin';
-}
+function isDevMode() { return window.location.search.includes("dev"); }
+function getDevRole() { const m = window.location.search.match(/dev=(\w+)/); return m ? m[1] : "admin"; }
 
 // ===== Login =====
 async function checkAuth() {
   const token = sessionStorage.getItem('token');
-
   if (isDevMode() && !token) {
     const role = getDevRole();
-    currentUser = {
-      id: role === 'leader' ? 2 : 1,
-      username: role === 'leader' ? 'zhangsan' : 'dev',
-      realName: role === 'leader' ? '张三' : 'Dev',
-      isAdmin: role !== 'leader',
-      isLeader: true,
-      groupId: role === 'leader' ? 1 : null,
-      groupName: role === 'leader' ? '内容创作组' : null,
-    };
-    showApp();
-    return;
+    currentUser = { id: role === 'leader' ? 2 : 1, username: role === 'leader' ? 'zhangsan' : 'dev', realName: role === 'leader' ? '张三' : 'Dev', isAdmin: role !== 'leader', isLeader: true, groupId: role === 'leader' ? 1 : null, groupName: role === 'leader' ? '内容创作组' : null };
+    showApp(); return;
   }
-
   if (!token) { showLogin(); return; }
   const data = await api('GET', 'auth/me');
   if (!data || !data.ok) { showLogin(); return; }
@@ -213,9 +197,7 @@ async function loadData() {
   await Promise.all(promises);
   // Update group filter popover
   updateGroupFilter();
-  if (currentUser.isAdmin) {
-    renderChart(); renderBarChart(); renderOverviewPrompts(); renderOverviewCreditBreakdown();
-  }
+  if (currentUser.isAdmin) { renderChart(); renderBarChart(); renderOverviewPrompts(); renderOverviewCreditBreakdown(); }
   renderEffPage();
   // Render team page only if user is leader or admin
   renderTeamPage();
@@ -865,69 +847,11 @@ if ($('effSearch')) $('effSearch').addEventListener('input', debounce(() => {
   if ($('effTableBody')) $('effTableBody').querySelectorAll('tr').forEach(tr => { tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none'; });
 }, 200));
 
-
-async function loadOverviewTrends() {
-  const data = await api('GET', 'admin/credits/trends');
-  if (data && data.ok) overviewTrendsData = data;
-}
-
-function renderOverviewPrompts() {
-  const el = $('overviewPromptList');
-  if (!el) return;
-  const prompts = (allPrompts || []).slice(0, 5);
-  if (!prompts.length) { el.innerHTML = '<div class="record-item"><div class="record-dot blue"></div><div class="record-text">暂无提示词记录</div></div>'; return; }
-  el.innerHTML = prompts.map(p => {
-    const name = p.real_name || p.username || '未知';
-    const text = (p.original_prompt || '').slice(0, 60);
-    return '<div class="record-item"><div class="record-dot blue"></div><div class="record-text"><strong>' + esc(name) + '</strong>：' + esc(text) + (text.length >= 60 ? '…' : '') + '</div></div>';
-  }).join('');
-}
-
-function renderOverviewCreditBreakdown() {
-  const el = $('breakdownList');
-  if (!el) return;
-  const daily = overviewTrendsData.daily || [];
-  const totalImg = daily.reduce((s, d) => s + d.image, 0);
-  const totalVid = daily.reduce((s, d) => s + d.video, 0);
-  const total = totalImg + totalVid || 1;
-  el.innerHTML = '<div class="breakdown-item"><div class="breakdown-color" style="background:var(--ok)"></div><div class="breakdown-info"><span class="name">图片消耗</span><div class="bar-bg"><div class="bar-fill" style="width:' + (totalImg/total*100).toFixed(0) + '%;background:var(--ok)"></div></div></div><span class="breakdown-val">' + totalImg.toLocaleString() + ' (' + (totalImg/total*100).toFixed(0) + '%)</span></div><div class="breakdown-item"><div class="breakdown-color" style="background:var(--purple)"></div><div class="breakdown-info"><span class="name">视频消耗</span><div class="bar-bg"><div class="bar-fill" style="width:' + (totalVid/total*100).toFixed(0) + '%;background:var(--purple)"></div></div></div><span class="breakdown-val">' + totalVid.toLocaleString() + ' (' + (totalVid/total*100).toFixed(0) + '%)</span></div>';
-}
-
 // ===== Chart (Mock) =====
-let currentRange = 'month';
-let monthData = [];
+// [old currentRange removed]
 
-function renderChart(range) {
-  if (!monthData.length) { dom.chartSvg && (dom.chartSvg.innerHTML = '<text x="350" y="130" text-anchor="middle" fill="var(--muted)" font-size="14">等待数据...</text>'); return; }
-  range = range || currentRange; currentRange = range;
-  const now = new Date(); const today = now.getDate();
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  let labels, data;
-  if (range === '7') {
-    const startDay = Math.max(1, today - 6); labels = [];
-    for (let d = startDay; d <= today; d++) labels.push(d);
-    data = labels.map(d => monthData[d - 1]);
-  } else {
-    labels = []; for (let d = 1; d <= daysInMonth; d++) labels.push(d);
-    data = labels.map((_, i) => i < today ? monthData[i] : null);
-  }
-  const W = 700, H = 260, pL = 45, pR = 15, pT = 20, pB = 30;
-  const validValues = data.filter(v => v !== null);
-  const maxV = (validValues.length ? Math.max(...validValues) : 1800) * 1.15;
-  const pts = data.map((v, i) => {
-    const x = pL + (i / (labels.length - 1)) * (W - pL - pR);
-    const y = v !== null ? pT + (1 - v / maxV) * (H - pT - pB) : H - pB;
-    return { x, y, v };
-  });
-  const validPts = pts.filter(p => p.v !== null);
-  _chartValidPts = validPts; _chartLabels = labels; _chartRange = range || currentRange; _chartNow = now; _chartPts = pts;
-  let linePath = ''; for (let i = 0; i < validPts.length; i++) linePath += (i === 0 ? 'M' : 'L') + `${validPts[i].x},${validPts[i].y}`;
-  let areaPath = ''; if (validPts.length >= 2) areaPath = linePath + `L${validPts[validPts.length - 1].x},${H - pB}L${validPts[0].x},${H - pB}Z`;
-  let gridHtml = ''; for (let i = 0; i <= 4; i++) { const y = pT + (i / 4) * (H - pT - pB); const val = Math.round(maxV - (i / 4) * maxV); gridHtml += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}"/>`; gridHtml += `<text x="${pL - 6}" y="${y + 3}" text-anchor="end">${val.toLocaleString()}</text>`; }
-  let xLabelHtml = ''; for (let i = 0; i < labels.length; i++) { const x = pL + (i / (labels.length - 1)) * (W - pL - pR); const day = labels[i]; const isToday = day === today; if (range === '7') { xLabelHtml += `<text x="${x}" y="${H - pB + 16}" text-anchor="middle" font-size="${isToday ? '10' : '9'}" font-weight="${isToday ? '700' : '400'}" fill="${isToday ? 'var(--brand)' : 'var(--muted)'}">${day}</text>`; } else { xLabelHtml += `<text x="${x}" y="${H - pB + 16}" text-anchor="middle" font-size="${isToday ? '10' : '9'}" font-weight="${isToday ? '700' : '400'}" fill="${isToday ? 'var(--brand)' : i < today ? 'var(--muted)' : 'var(--line)'}">${day}</text>`; } }
-  let dotsHtml = ''; validPts.forEach((p, i) => { dotsHtml += `<circle class="chart-dot" cx="${p.x}" cy="${p.y}" data-idx="${i}" data-val="${p.v.toLocaleString()}"/>`; });
-  dom.chartSvg.innerHTML = `<defs><linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--brand)" stop-opacity="0.2"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.01"/></linearGradient></defs><g class="chart-grid">${gridHtml}</g>${areaPath ? `<path class="chart-area-fill" d="${areaPath}"/>` : ''}${linePath ? `<path class="chart-line" d="${linePath}"/>` : ''}${dotsHtml}<g class="chart-x-labels">${xLabelHtml}</g>`;
-}
+// [old renderChart removed]
+
 
 let _chartValidPts = [], _chartLabels = [], _chartRange = '', _chartNow = null, _chartPts = [];
 dom.chartSvg.addEventListener('mouseover', e => {
@@ -943,26 +867,8 @@ dom.chartSvg.addEventListener('mouseover', e => {
 dom.chartSvg.addEventListener('mouseout', e => { if (e.target.closest('.chart-dot')) dom.chartTooltip.classList.remove('visible'); });
 
 // ===== Bar Chart (Mock) =====
-function renderBarChart() {
-  const now = new Date(); const m = now.getMonth(), y = now.getFullYear();
-  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(y, m - i, 1); months.push({ label: (d.getMonth() + 1) + '月', value: 0 }); }
-  const W = 500, H = 260, pL = 50, pR = 15, pT = 20, pB = 35;
-  const maxV = Math.max(...months.map(m => m.value)) * 1.2;
-  const barW = (W - pL - pR) / months.length * 0.55; const gap = (W - pL - pR) / months.length;
-  let gridHtml = ''; for (let i = 0; i <= 4; i++) { const yy = pT + (i / 4) * (H - pT - pB); const val = Math.round(maxV - (i / 4) * maxV); gridHtml += `<line x1="${pL}" y1="${yy}" x2="${W - pR}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`; gridHtml += `<text x="${pL - 6}" y="${yy + 3}" text-anchor="end" fill="var(--muted)" font-size="10">${val >= 1000 ? (val / 1000) + 'k' : val}</text>`; }
-  let barsHtml = ''; months.forEach((item, i) => {
-    const cx = pL + gap * i + gap / 2; const x = cx - barW / 2; const barH = (item.value / maxV) * (H - pT - pB); const y = H - pB - barH;
-    const isCurrent = i === months.length - 1; const fill = isCurrent ? 'url(#barGradient)' : 'var(--brand)'; const opacity = isCurrent ? '1' : '0.5';
-    barsHtml += `<rect class="bar-fill" x="${x}" y="${H - pB}" width="${barW}" height="0" data-height="${barH}" data-y="${y}" fill="${fill}" opacity="${opacity}" style="transition:all 0.6s ease ${i * 0.08}s"><title>${item.label}：${item.value.toLocaleString()} 积分</title></rect>`;
-    barsHtml += `<text class="bar-val" x="${cx}" y="${y - 6}" text-anchor="middle" opacity="0" style="transition:opacity 0.3s ease ${i * 0.08 + 0.4}s">${(item.value / 1000).toFixed(1)}k</text>`;
-    barsHtml += `<text class="bar-month-label" x="${cx}" y="${H - pB + 16}" font-weight="${isCurrent ? '700' : '400'}" fill="${isCurrent ? 'var(--brand)' : 'var(--muted)'}">${item.label}</text>`;
-  });
-  $('barChartSvg').innerHTML = `<defs><linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--brand)" stop-opacity="1"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.4"/></linearGradient></defs><g class="chart-grid">${gridHtml}</g>${barsHtml}`;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    $('barChartSvg').querySelectorAll('.bar-fill').forEach(b => { b.setAttribute('y', b.dataset.y); b.setAttribute('height', b.dataset.height); });
-    $('barChartSvg').querySelectorAll('.bar-val').forEach(t => { t.setAttribute('opacity', '1'); });
-  }));
-}
+// [old renderBarChart removed]
+
 
 // Date tabs for chart
 document.querySelectorAll('.date-tabs').forEach(tabGroup => {
@@ -1187,32 +1093,11 @@ if ($('exportBtn')) $('exportBtn').addEventListener('click', () => {
 });
 
 // ===== Team Page (API-driven) =====
-function renderTeamKPI() {
-  const members = effRankingData;
-  if (!members.length) return;
-  const totalImg = members.reduce((s, m) => s + (m.month_images || 0), 0);
-  const totalVid = members.reduce((s, m) => s + (m.month_video_seconds || 0), 0);
-  const totalCredits = members.reduce((s, m) => s + (m.month_total_credits || 0), 0);
-  $('teamKPIRow').innerHTML = `
-    <div class="stat-card c1"><div class="card-top"><div class="card-icon">🖼</div><span class="card-tag">${totalImg} 张</span></div><div class="num">${calcGroupAvg(members, 'img').toFixed(3)}</div><div class="label">平均图片效率</div></div>
-    <div class="stat-card c2"><div class="card-top"><div class="card-icon">🎬</div><span class="card-tag">${totalVid} 秒</span></div><div class="num">${calcGroupAvg(members, 'vid').toFixed(3)}</div><div class="label">平均视频效率</div></div>
-    <div class="stat-card c4"><div class="card-top"><div class="card-icon">📊</div><span class="card-tag">${totalCredits.toLocaleString()} 积分</span></div><div class="num">${calcGroupAvg(members, 'all').toFixed(3)}</div><div class="label">平均综合效率</div></div>`;
-}
+// [old renderTeamKPI removed]
 
-function renderTeamCards() {
-  const members = effRankingData;
-  if (!members.length) { $('teamCards').innerHTML = '<div class="empty"><p>暂无团队成员数据</p></div>'; return; }
-  $('teamCards').innerHTML = members.map((m, i) => {
-    const name = m.real_name || m.username;
-    const imgEff = m.img_eff || 0, vidEff = m.vid_eff || 0;
-    const allEff = (imgEff + vidEff) / 2;
-    const st = getEffStatus(allEff, 'all');
-    const imgSt = getEffStatus(imgEff, 'img'), vidSt = getEffStatus(vidEff, 'vid');
-    const color = avatarColors[i % avatarColors.length];
-    const initial = getInitial(name);
-    return `<div class="team-card" data-eff-user="${esc(m.username)}"><div class="avatar" style="background:${color}">${initial}</div><div class="name">${esc(name)}</div><div class="eff-big">${allEff.toFixed(3)}</div><div class="sub">图片 ${(m.month_images || 0)}张 · 视频 ${(m.month_video_seconds || 0)}秒 · 积分 ${(m.month_total_credits || 0).toLocaleString()}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"><span class="eff-badge ${imgSt.cls}">图片 ${imgEff.toFixed(3)}</span><span class="eff-badge ${vidSt.cls}">视频 ${vidEff.toFixed(3)}</span></div></div>`;
-  }).join('');
-}
+
+// [old renderTeamCards removed]
+
 
 function renderTeamBarChart() {
   const members = [...effRankingData].sort((a, b) => (((b.img_eff || 0) + (b.vid_eff || 0)) / 2) - (((a.img_eff || 0) + (a.vid_eff || 0)) / 2));
@@ -1324,6 +1209,191 @@ if ($('wlNextDay')) $('wlNextDay').addEventListener('click', () => {
   if (next > today) { showToast('不能选择未来日期'); return; }
   wlCurrentDate = next; renderWorkload();
 });
+
+
+// ===== Overview Charts (API-driven) =====
+let currentRange = 'month';
+
+async function loadOverviewTrends() {
+  const data = await api('GET', 'admin/credits/trends');
+  if (data && data.ok) overviewTrendsData = data;
+}
+
+function updateChartSummary() {
+  const daily = overviewTrendsData.daily || [];
+  const total = daily.reduce((s, d) => s + d.total, 0);
+  const days = daily.length || 1;
+  const avg = Math.round(total / days);
+  let peakDay = '--', peakVal = 0;
+  daily.forEach(d => { if (d.total > peakVal) { peakVal = d.total; peakDay = d.date.slice(-2).replace(/^0/, ''); } });
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('chartMonthTotal', total.toLocaleString()); set('chartMonthAvg', avg.toLocaleString());
+  set('chartPeakDay', peakDay); set('chartPeakVal', peakVal.toLocaleString());
+}
+
+function updateBarChartSummary() {
+  const monthly = overviewTrendsData.monthly || [];
+  const total = monthly.reduce((s, m) => s + m.total, 0);
+  const avg = monthly.length ? Math.round(total / monthly.length) : 0;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('barTotal', total.toLocaleString()); set('barAvg', avg.toLocaleString());
+}
+
+function renderChart(range) {
+  const daily = overviewTrendsData.daily || [];
+  if (!daily.length) { dom.chartSvg && (dom.chartSvg.innerHTML = '<text x="350" y="130" text-anchor="middle" fill="var(--muted)" font-size="14">暂无数据</text>'); return; }
+  range = range || currentRange; currentRange = range;
+  const now = new Date(), today = now.getDate();
+  let labels, data;
+  if (range === '7') { labels = []; data = []; for (let d = Math.max(0, daily.length - 7); d < daily.length; d++) { labels.push(daily[d].date.slice(-2).replace(/^0/, '')); data.push(daily[d].total); } }
+  else { labels = daily.map(d => d.date.slice(-2).replace(/^0/, '')); data = daily.map(d => d.total); }
+  const W = 700, H = 260, pL = 45, pR = 15, pT = 20, pB = 30;
+  const maxV = Math.max(...data, 1) * 1.15;
+  const pts = data.map((v, i) => { const x = pL + (i / Math.max(labels.length - 1, 1)) * (W - pL - pR); const y = pT + (1 - v / maxV) * (H - pT - pB); return { x, y, v }; });
+  _chartValidPts = pts; _chartLabels = labels; _chartRange = range; _chartNow = now; _chartPts = pts;
+  let linePath = '', areaPath = '';
+  for (let i = 0; i < pts.length; i++) linePath += (i === 0 ? 'M' : 'L') + pts[i].x + ',' + pts[i].y;
+  if (pts.length >= 2) areaPath = linePath + 'L' + pts[pts.length - 1].x + ',' + (H - pB) + 'L' + pts[0].x + ',' + (H - pB) + 'Z';
+  let gridHtml = ''; for (let i = 0; i <= 4; i++) { const y = pT + (i / 4) * (H - pT - pB); const val = Math.round(maxV - (i / 4) * maxV); gridHtml += '<line x1="' + pL + '" y1="' + y + '" x2="' + (W - pR) + '" y2="' + y + '"/>'; gridHtml += '<text x="' + (pL - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + val.toLocaleString() + '</text>'; }
+  let xLabelHtml = ''; labels.forEach((label, i) => { const x = pL + (i / Math.max(labels.length - 1, 1)) * (W - pL - pR); const isToday = parseInt(label) === today; xLabelHtml += '<text x="' + x + '" y="' + (H - pB + 16) + '" text-anchor="middle" font-size="' + (isToday ? '10' : '9') + '" font-weight="' + (isToday ? '700' : '400') + '" fill="' + (isToday ? 'var(--brand)' : 'var(--muted)') + '">' + label + '</text>'; });
+  let dotsHtml = ''; pts.forEach((p, i) => { dotsHtml += '<circle class="chart-dot" cx="' + p.x + '" cy="' + p.y + '" data-idx="' + i + '" data-val="' + p.v.toLocaleString() + '"/>'; });
+  dom.chartSvg.innerHTML = '<defs><linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--brand)" stop-opacity="0.2"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.01"/></linearGradient></defs><g class="chart-grid">' + gridHtml + '</g>' + (areaPath ? '<path class="chart-area-fill" d="' + areaPath + '"/>' : '') + (linePath ? '<path class="chart-line" d="' + linePath + '"/>' : '') + dotsHtml + '<g class="chart-x-labels">' + xLabelHtml + '</g>';
+  updateChartSummary();
+}
+
+function renderBarChart() {
+  const monthly = overviewTrendsData.monthly || [];
+  const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const months = monthly.map(m => { const parts = m.month.split('-'); const idx = parseInt(parts[1], 10) - 1; return { label: monthNames[idx] || m.month, value: m.total }; });
+  if (!months.length) { $('barChartSvg').innerHTML = '<text x="250" y="130" text-anchor="middle" fill="var(--muted)" font-size="14">暂无数据</text>'; return; }
+  const W = 500, H = 260, pL = 50, pR = 15, pT = 20, pB = 35;
+  const maxV = Math.max(...months.map(m => m.value), 1) * 1.2;
+  const barW = (W - pL - pR) / months.length * 0.55; const gap = (W - pL - pR) / months.length;
+  let gridHtml = ''; for (let i = 0; i <= 4; i++) { const yy = pT + (i / 4) * (H - pT - pB); const val = Math.round(maxV - (i / 4) * maxV); gridHtml += '<line x1="' + pL + '" y1="' + yy + '" x2="' + (W - pR) + '" y2="' + yy + '" stroke="var(--line)" stroke-width="1"/>'; gridHtml += '<text x="' + (pL - 6) + '" y="' + (yy + 3) + '" text-anchor="end" fill="var(--muted)" font-size="10">' + (val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val) + '</text>'; }
+  let barsHtml = ''; months.forEach((item, i) => { const cx = pL + gap * i + gap / 2; const x = cx - barW / 2; const barH = (item.value / maxV) * (H - pT - pB); const y = H - pB - barH; const isCurrent = i === months.length - 1; const fill = isCurrent ? 'url(#barGradient)' : 'var(--brand)'; const opacity = isCurrent ? '1' : '0.5'; barsHtml += '<rect class="bar-fill" x="' + x + '" y="' + (H - pB) + '" width="' + barW + '" height="0" data-height="' + barH + '" data-y="' + y + '" fill="' + fill + '" opacity="' + opacity + '" style="transition:all 0.6s ease ' + (i * 0.08) + 's"><title>' + item.label + '：' + item.value.toLocaleString() + ' 积分</title></rect>'; barsHtml += '<text class="bar-val" x="' + cx + '" y="' + (y - 6) + '" text-anchor="middle" opacity="0" style="transition:opacity 0.3s ease ' + (i * 0.08 + 0.4) + 's">' + (item.value >= 1000 ? (item.value / 1000).toFixed(1) + 'k' : item.value) + '</text>'; barsHtml += '<text class="bar-month-label" x="' + cx + '" y="' + (H - pB + 16) + '" font-weight="' + (isCurrent ? '700' : '400') + '" fill="' + (isCurrent ? 'var(--brand)' : 'var(--muted)') + '">' + item.label + '</text>'; });
+  $('barChartSvg').innerHTML = '<defs><linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--brand)" stop-opacity="1"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.4"/></linearGradient></defs><g class="chart-grid">' + gridHtml + '</g>' + barsHtml;
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('barChartSvg').querySelectorAll('.bar-fill').forEach(b => { b.setAttribute('y', b.dataset.y); b.setAttribute('height', b.dataset.height); }); $('barChartSvg').querySelectorAll('.bar-val').forEach(t => { t.setAttribute('opacity', '1'); }); }));
+  updateBarChartSummary();
+}
+
+function renderOverviewPrompts() {
+  const el = $('overviewPromptList'); if (!el) return;
+  const prompts = (allPrompts || []).slice(0, 5);
+  if (!prompts.length) { el.innerHTML = '<div class="record-item"><div class="record-dot blue"></div><div class="record-text">暂无提示词记录</div></div>'; return; }
+  el.innerHTML = prompts.map(p => { const name = p.real_name || p.username || '未知'; const text = (p.original_prompt || '').slice(0, 60); return '<div class="record-item"><div class="record-dot blue"></div><div class="record-text"><strong>' + esc(name) + '</strong>：' + esc(text) + (text.length >= 60 ? '…' : '') + '</div></div>'; }).join('');
+}
+
+function renderOverviewCreditBreakdown() {
+  const el = $('breakdownList'); if (!el) return;
+  const daily = overviewTrendsData.daily || [];
+  const totalImg = daily.reduce((s, d) => s + d.image, 0);
+  const totalVid = daily.reduce((s, d) => s + d.video, 0);
+  const total = totalImg + totalVid || 1;
+  el.innerHTML = '<div class="breakdown-item"><div class="breakdown-color" style="background:var(--ok)"></div><div class="breakdown-info"><span class="name">图片消耗</span><div class="bar-bg"><div class="bar-fill" style="width:' + (totalImg/total*100).toFixed(0) + '%;background:var(--ok)"></div></div></div><span class="breakdown-val">' + totalImg.toLocaleString() + ' (' + (totalImg/total*100).toFixed(0) + '%)</span></div><div class="breakdown-item"><div class="breakdown-color" style="background:var(--purple)"></div><div class="breakdown-info"><span class="name">视频消耗</span><div class="bar-bg"><div class="bar-fill" style="width:' + (totalVid/total*100).toFixed(0) + '%;background:var(--purple)"></div></div></div><span class="breakdown-val">' + totalVid.toLocaleString() + ' (' + (totalVid/total*100).toFixed(0) + '%)</span></div>';
+}
+
+// ===== Team Page (API-driven) =====
+async function loadTeamCredits() { const data = await api('GET', 'admin/kpi/credits'); if (data && data.ok) teamCreditData = data; }
+async function loadTeamMonitor() { const qs = selectedGroupId ? '?groupId=' + selectedGroupId : ''; const data = await api('GET', 'admin/credits/monitor' + qs); if (data && data.ok) teamMonitorData = data.users || []; }
+async function loadTeamStats() { const qs = selectedGroupId ? '?groupId=' + selectedGroupId : ''; const data = await api('GET', 'team/stats' + qs); if (data && data.ok) teamKPIData = data.stats || {}; }
+
+function initTeamGroupSelector() {
+  if (currentUser.isLeader && !currentUser.isAdmin) { selectedGroupId = currentUser.groupId; return; }
+  const sel = $('teamGroupSelect'); if (!sel) return;
+  sel.innerHTML = allGroups.map(g => '<option value="' + g.id + '">' + esc(g.name) + '</option>').join('');
+  if (selectedGroupId === null && allGroups.length) selectedGroupId = allGroups[0].id;
+  if (selectedGroupId) sel.value = selectedGroupId;
+  sel.addEventListener('change', () => { selectedGroupId = parseInt(sel.value); renderTeamPage(); });
+}
+
+function renderTeamKPI() {
+  const g = teamCreditData.byGroup?.find(g => g.group_id == selectedGroupId) || {};
+  const todayTotal = parseInt(g.today) || 0; const monthTotal = parseInt(g.month) || 0; const members = teamKPIData.total_members || 0;
+  $('teamKPIRow').innerHTML = '<div class="stat-card c1"><div class="card-top"><div class="card-icon">👥</div></div><div class="num">' + members + '</div><div class="label">团队成员</div></div><div class="stat-card c3"><div class="card-top"><div class="card-icon">💎</div><span class="card-tag">今日</span></div><div class="num">' + todayTotal.toLocaleString() + '</div><div class="label">今日积分消耗</div></div><div class="stat-card c4"><div class="card-top"><div class="card-icon">📊</div><span class="card-tag">本月</span></div><div class="num">' + monthTotal.toLocaleString() + '</div><div class="label">本月积分消耗</div></div>';
+}
+
+function renderCreditBreakdown() {
+  const g = teamCreditData.byGroup?.find(g => g.group_id == selectedGroupId) || {};
+  const todayTotal = parseInt(g.today) || 1; const monthTotal = parseInt(g.month) || 1;
+  const bars = function(total, img, vid) { return '<div class="breakdown-item"><div class="breakdown-color" style="background:var(--ok)"></div><div class="breakdown-info"><span class="name">图片</span><div class="bar-bg"><div class="bar-fill" style="width:' + (img/total*100).toFixed(0) + '%;background:var(--ok)"></div></div></div><span class="breakdown-val">' + img.toLocaleString() + '</span></div><div class="breakdown-item"><div class="breakdown-color" style="background:var(--purple)"></div><div class="breakdown-info"><span class="name">视频</span><div class="bar-bg"><div class="bar-fill" style="width:' + (vid/total*100).toFixed(0) + '%;background:var(--purple)"></div></div></div><span class="breakdown-val">' + vid.toLocaleString() + '</span></div>'; };
+  $('teamCreditBreakdown').innerHTML = '<h4 style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--muted)">今日 · ' + todayTotal.toLocaleString() + ' 积分</h4><div class="breakdown-list">' + bars(todayTotal, parseInt(g.today_image)||0, parseInt(g.today_video)||0) + '</div><h4 style="font-size:12px;font-weight:600;margin:16px 0 10px;color:var(--muted)">本月 · ' + monthTotal.toLocaleString() + ' 积分</h4><div class="breakdown-list">' + bars(monthTotal, parseInt(g.month_image)||0, parseInt(g.month_video)||0) + '</div>';
+}
+
+function renderTeamRanking() {
+  const members = effRankingData.filter(function(m) { return !selectedGroupId || m.group_id == selectedGroupId; }).sort(function(a, b) { return ((b.img_eff||0)+(b.vid_eff||0))/2 - ((a.img_eff||0)+(a.vid_eff||0))/2; });
+  if (!members.length) { $('teamRankingBody').innerHTML = '<div class="empty"><p>暂无数据</p></div>'; return; }
+  const maxV = Math.max.apply(null, members.map(function(m) { return ((m.img_eff||0)+(m.vid_eff||0))/2; })) || 0.001;
+  $('teamRankingBody').innerHTML = members.map(function(m, i) { const allEff = ((m.img_eff||0)+(m.vid_eff||0))/2; return '<div class="ranking-item"><div class="ranking-rank ' + (i<3?'top':'') + '">' + (i+1) + '</div><div class="ranking-avatar" style="background:' + avatarColors[i%avatarColors.length] + '">' + getInitial(m.real_name||m.username) + '</div><div class="ranking-info"><span class="name">' + esc(m.real_name||m.username) + '</span><span class="sub-text">图片 ' + (m.img_eff||0).toFixed(3) + ' · 视频 ' + (m.vid_eff||0).toFixed(3) + '</span></div><div class="ranking-bar-bg"><div class="ranking-bar" style="width:' + (allEff/maxV*100).toFixed(0) + '%"></div></div><div class="ranking-val">' + allEff.toFixed(3) + '</div></div>'; }).join('');
+}
+
+function renderTeamMonitor() {
+  if (!$('teamMonitorBody')) return; var users = teamMonitorData || [];
+  $('teamMonitorBody').innerHTML = users.length ? users.map(function(u) { return '<tr><td><strong>' + esc(u.real_name||u.username) + '</strong></td><td>' + (parseInt(u.period_credits)||0).toLocaleString() + '</td><td>' + (parseInt(u.total_credits)||0).toLocaleString() + '</td><td>' + (parseInt(u.period_image)||0).toLocaleString() + '</td><td>' + (parseInt(u.period_video)||0).toLocaleString() + '</td><td style="font-size:11px;color:var(--muted)">' + (u.last_check ? new Date(u.last_check).toLocaleString('zh-CN') : '—') + '</td><td>' + (u.online ? '<span class="eff-badge good">在线</span>' : '<span class="eff-badge warn">离线</span>') + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="text-muted">暂无数据</td></tr>';
+}
+
+function renderTeamBarChart() {
+  var members = [].concat(effRankingData); if (selectedGroupId) members = members.filter(function(m) { return m.group_id == selectedGroupId; });
+  members.sort(function(a, b) { return (((b.img_eff || 0) + (b.vid_eff || 0)) / 2) - (((a.img_eff || 0) + (a.vid_eff || 0)) / 2); });
+  if (!members.length || !$('teamBarChartSvg')) return;
+  var allVals = members.reduce(function(acc, m) { return acc.concat([(m.img_eff || 0), (m.vid_eff || 0), ((m.img_eff || 0) + (m.vid_eff || 0)) / 2]); }, []);
+  var maxV = Math.max.apply(null, allVals) * 1.2 || 1;
+  var W = 500, H = 260, pL = 70, pR = 60, pT = 20, pB = 30;
+  var rowH = Math.min(50, (H - pT - pB) / members.length * 0.85); var gap = (H - pT - pB) / members.length;
+  var barH = Math.max(8, rowH * 0.22); var barGap = Math.max(3, rowH * 0.06);
+  var colors = ['var(--brand)', 'var(--purple)', 'var(--ok)']; var labels = ['图片', '视频', '综合'];
+  var html = ''; html += '<text x="' + pL + '" y="' + (pT - 2) + '" fill="var(--muted)" font-size="10">';
+  labels.forEach(function(l, i) { html += '<tspan fill="' + colors[i] + '" font-weight="600">■</tspan> ' + l + '  '; }); html += '</text>';
+  members.forEach(function(m, i) { var name = m.real_name || m.username; var baseY = pT + gap * i + (gap - rowH) / 2; var vals = [(m.img_eff || 0), (m.vid_eff || 0), ((m.img_eff || 0) + (m.vid_eff || 0)) / 2]; vals.forEach(function(v, j) { var y = baseY + j * (barH + barGap); var bw = (v / maxV) * (W - pL - pR); html += '<rect x="' + pL + '" y="' + y + '" width="0" height="' + barH + '" rx="3" data-width="' + bw + '" fill="' + colors[j] + '" style="transition:width 0.6s ease ' + (i * 0.1 + j * 0.05) + 's;opacity:0.85"/><text x="' + (pL + bw + 6) + '" y="' + (y + barH / 2 + 3) + '" fill="var(--text)" font-size="10" font-weight="500">' + v.toFixed(3) + '</text>'; }); html += '<text x="' + (pL - 8) + '" y="' + (baseY + rowH / 2 + 4) + '" text-anchor="end" fill="var(--text)" font-size="12" font-weight="500">' + esc(name) + '</text>'; });
+  $('teamBarChartSvg').innerHTML = html;
+  requestAnimationFrame(function() { requestAnimationFrame(function() { $('teamBarChartSvg').querySelectorAll('rect').forEach(function(r) { r.setAttribute('width', r.dataset.width); }); }); });
+}
+
+function renderTeamDailyChart() {
+  var svg = $('teamDailySvg'); if (!svg) return;
+  var members = effRankingData.filter(function(m) { return !selectedGroupId || m.group_id == selectedGroupId; });
+  var totalImg = members.reduce(function(s, m) { return s + (m.month_images || 0); }, 0);
+  var totalVid = members.reduce(function(s, m) { return s + (m.month_video_seconds || 0); }, 0);
+  var maxV = Math.max(totalImg, totalVid, 1);
+  var W = 500, H = 260, pL = 60, pR = 20, pT = 30, pB = 30; var bw = (W - pL - pR - 40) / 2;
+  var html = '<text x="20" y="' + pT + '" fill="var(--muted)" font-size="12">本月累计产出</text>';
+  [{ label: '图片(' + totalImg + '张)', v: totalImg, c: 'var(--ok)' }, { label: '视频(' + totalVid + '秒)', v: totalVid, c: 'var(--purple)' }].forEach(function(item, i) { var x = pL + i * (bw + 40); var h = (item.v / maxV) * (H - pT - pB); var y = H - pB - h; html += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="4" fill="' + item.c + '" opacity="0.85"/><text x="' + (x + bw/2) + '" y="' + (y - 8) + '" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">' + item.v.toLocaleString() + '</text><text x="' + (x + bw/2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--muted)" font-size="11">' + item.label + '</text>'; });
+  svg.innerHTML = html;
+}
+
+function isWithin48h(dateStr) { var d = new Date(dateStr + 'T00:00:00'); var cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 1); cutoff.setHours(0, 0, 0, 0); return d >= cutoff; }
+
+async function renderWorkload() {
+  var key = wlDateKey(wlCurrentDate); $('wlDateLabel').textContent = wlDateLabel(wlCurrentDate);
+  var editable = isWithin48h(key);
+  var qs = selectedGroupId ? 'date=' + key + '&groupId=' + selectedGroupId : 'date=' + key;
+  var data = await api('GET', 'workload?' + qs); if (!data || !data.ok) return;
+  var members = data.members || []; var records = data.records || [];
+  var totalImg = 0, totalVid = 0, filledCount = 0; var recordMap = {};
+  records.forEach(function(r) { recordMap[r.user_id] = r; });
+  $('wlTableBody').innerHTML = members.map(function(m, i) {
+    var color = avatarColors[i % avatarColors.length]; var initial = (m.real_name || m.username).charAt(0);
+    var rec = recordMap[m.user_id] || {}; var isFilled = !!recordMap[m.user_id]; if (isFilled) filledCount++;
+    var imgVal = rec.img_count || ''; var vidVal = rec.video_seconds || ''; var noteVal = rec.note || '';
+    var imageCredits = parseInt(rec.day_image_credits) || 0; var videoCredits = parseInt(rec.day_video_credits) || 0;
+    var imgEff = imgVal > 0 && imageCredits > 0 ? (parseInt(imgVal) / imageCredits).toFixed(3) : '—';
+    var vidEff = vidVal > 0 && videoCredits > 0 ? (parseInt(vidVal) / videoCredits).toFixed(2) + 's' : '—';
+    totalImg += parseInt(imgVal) || 0; totalVid += parseInt(vidVal) || 0;
+    var ro = editable ? '' : 'readonly'; var roStyle = editable ? '' : 'background:#f0ede8;cursor:not-allowed';
+    return '<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="ranking-avatar" style="background:' + color + ';width:28px;height:28px;font-size:10px">' + esc(initial) + '</div><strong>' + esc(m.real_name || m.username) + '</strong></div></td><td><input class="wl-input" type="number" min="0" data-member-id="' + m.user_id + '" data-field="img" value="' + imgVal + '" placeholder="0" ' + ro + ' style="' + roStyle + '"></td><td><input class="wl-input" type="number" min="0" data-member-id="' + m.user_id + '" data-field="vid" value="' + vidVal + '" placeholder="0" ' + ro + ' style="' + roStyle + '"></td><td class="wl-credits sys">' + (imageCredits > 0 ? imageCredits.toLocaleString() : '—') + '</td><td class="wl-credits sys">' + (videoCredits > 0 ? videoCredits.toLocaleString() : '—') + '</td><td class="wl-credits sys">' + imgEff + '</td><td class="wl-credits">' + vidEff + '</td><td><input class="wl-note" type="text" data-member-id="' + m.user_id + '" data-field="note" value="' + esc(noteVal) + '" placeholder="备注..." ' + ro + ' style="' + roStyle + '"></td><td>' + (isFilled ? '<span class="wl-status-dot done"></span><span class="eff-badge good">已填</span>' : '<span class="wl-status-dot pending"></span><span class="eff-badge warn">待填</span>') + '</td></tr>';
+  }).join('');
+  var pending = members.length - filledCount;
+  if (editable) { $('wlSaveStatus').textContent = pending > 0 ? pending + ' 人待填写' : '全部已填写'; }
+  else { $('wlSaveStatus').textContent = '已超过48小时，不可修改'; }
+  $('wlSaveBtn').style.display = editable ? '' : 'none';
+  $('wlSummary').innerHTML = '图片合计 <strong>' + totalImg + '</strong> 张 · 视频 <strong>' + totalVid + '</strong> 秒';
+}
+
+async function renderTeamPage() {
+  initTeamGroupSelector();
+  await Promise.all([loadTeamCredits(), loadEffRankingData(), loadTeamMonitor(), loadTeamStats()]);
+  renderTeamKPI(); renderCreditBreakdown(); renderTeamRanking(); renderTeamMonitor();
+  renderTeamBarChart(); renderTeamDailyChart(); renderWorkload();
+}
 
 // ===== Composite Render =====
 async function renderEffPage() { await loadEffRankingData(); renderEffKPI(); renderEffTable(); renderDeptChart(); renderEffTrend(); renderEffAlerts(); }
