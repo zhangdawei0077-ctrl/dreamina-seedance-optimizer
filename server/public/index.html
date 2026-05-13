@@ -7,42 +7,31 @@
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-
-<!-- ===== Login Overlay ===== -->
-<div class="login-wrap show" id="loginWrap">
+<div class="login-wrap" id="loginWrap">
   <div class="login-box">
-    <div class="login-brand">
-      <div class="logo">S</div>
-      <span>叁鸟提示词管理系统</span>
-    </div>
-    <div class="field">
-      <label for="loginUser">账号</label>
-      <input type="text" id="loginUser" placeholder="登录账号" autocomplete="username" />
-    </div>
-    <div class="field">
-      <label for="loginPass">密码</label>
-      <input type="password" id="loginPass" placeholder="登录密码" autocomplete="current-password" />
-    </div>
-    <div class="error-msg" id="loginError"></div>
-    <button class="btn btn-primary" id="loginBtn" type="button">登录</button>
+    <div class="login-brand"><div class="logo">S</div><span>叁鸟提示词管理</span></div>
+    <h2>登录后台</h2>
+    <p class="sub">Prompt Ops Center · 管理后台</p>
+    <div class="login-error" id="loginError"></div>
+    <label>账号</label>
+    <input type="text" id="loginUser" placeholder="登录账号" autocomplete="username">
+    <label>密码</label>
+    <input type="password" id="loginPass" placeholder="登录密码" autocomplete="current-password">
+    <button class="login-btn" id="loginBtn">登 录</button>
   </div>
 </div>
-
-<!-- ===== App Layout ===== -->
 <div class="layout" id="appLayout" style="display:none">
-
   <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar">
     <div class="sidebar-brand">
       <div class="logo">S</div>
-      <h2>叁鸟管理<small>Seedance 2.0</small></h2>
+      <h2>叁鸟提示词管理<small>Prompt Ops Center</small></h2>
     </div>
-    <nav id="mainNav">
-      <div class="sidebar-section">数据</div>
+    <div class="sidebar-section">主菜单</div>
+    <nav id="mainNav" role="navigation" aria-label="主导航">
       <a data-view="overview" class="active"><span class="nav-icon">📊</span>数据概览</a>
       <a data-view="prompts"><span class="nav-icon">📝</span>提示词记录<span class="badge ml-auto" id="navPromptBadge" style="display:none">0</span></a>
       <a data-view="credits"><span class="nav-icon">💎</span>积分监控</a>
-      <div class="sidebar-section">管理</div>
       <a data-view="efficiency"><span class="nav-icon">📈</span>效率分析</a>
       <a data-view="team"><span class="nav-icon">📋</span>我的团队</a>
       <a data-view="users"><span class="nav-icon">👥</span>用户管理</a>
@@ -50,39 +39,96 @@
     <div class="sidebar-footer">
       <div class="user-card">
         <div class="user-info">
-          <div class="avatar">?</div>
+          <div class="avatar">A</div>
           <div class="user-detail">
-            <span class="name">未登录</span>
-            <span class="role">访客</span>
+            <span class="name">管理员</span>
+            <span class="role">超级管理员</span>
           </div>
         </div>
         <div class="footer-actions">
           <button class="btn btn-sm" id="themeToggle">🌙 深色</button>
-          <button class="logout" id="logoutBtn">退出</button>
+          <a class="logout" id="logoutBtn">退出登录</a>
         </div>
       </div>
     </div>
   </aside>
+
+  <!-- Mobile Header -->
+  <div class="mobile-header">
+    <button class="hamburger" id="hamburgerBtn" aria-label="菜单">☰</button>
+    <strong style="font-size:15px">叁鸟提示词管理</strong>
+  </div>
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <main class="main">
+  <!-- Main Content -->
+  <div class="main">
     <div class="main-inner">
 
-      <!-- ========== View 0: 数据概览 ========== -->
+      <!-- ========== View 1: 数据概览 ========== -->
       <div class="view active" id="view-overview">
         <div class="page-header">
           <div>
             <h1>数据概览</h1>
-            <div class="sub">系统运行状态与积分消耗总览</div>
+            <div class="sub">系统运行状态一览 · 数据每 10 分钟更新</div>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-sm" onclick="showToast('已刷新数据')">⟳ 刷新</button>
           </div>
         </div>
 
-        <!-- KPI Row -->
-        <div class="kpi-row" id="overviewKPIRow">
-          <div class="stat-card c1"><div class="card-top"><div class="card-icon">👥</div></div><div class="num">--</div><div class="label">总用户</div></div>
-          <div class="stat-card c2"><div class="card-top"><div class="card-icon">📝</div></div><div class="num">--</div><div class="label">总提示词</div></div>
-          <div class="stat-card c3"><div class="card-top"><div class="card-icon">⚡</div></div><div class="num">--</div><div class="label">24h 内提示词</div></div>
-          <div class="stat-card c4"><div class="card-top"><div class="card-icon">🟢</div></div><div class="num">--</div><div class="label">在线用户</div></div>
+        <!-- KPI Cards -->
+        <div class="kpi-row" style="grid-template-columns:repeat(6,1fr)">
+          <div class="stat-card c1">
+            <div class="card-top">
+              <div class="card-icon">👥</div>
+              <span class="card-tag">实时</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">在线员工</div>
+            <div class="trend" id="overviewOnlineTrend"></div>
+          </div>
+          <div class="stat-card c2">
+            <div class="card-top">
+              <div class="card-icon">🎬</div>
+              <span class="card-tag">今日</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">今日视频消耗</div>
+            <div class="trend" id="overviewTodayVideoTrend"></div>
+          </div>
+          <div class="stat-card c3">
+            <div class="card-top">
+              <div class="card-icon">🖼</div>
+              <span class="card-tag">今日</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">今日图片消耗</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="card-top">
+              <div class="card-icon">🎬</div>
+              <span class="card-tag">本月</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">本月视频消耗</div>
+            <div class="trend" id="overviewMonthVideoTrend"></div>
+          </div>
+          <div class="stat-card c5">
+            <div class="card-top">
+              <div class="card-icon">🖼</div>
+              <span class="card-tag">本月</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">本月图片消耗</div>
+          </div>
+          <div class="stat-card c1">
+            <div class="card-top">
+              <div class="card-icon">📝</div>
+              <span class="card-tag">累计</span>
+            </div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">提示词记录</div>
+          </div>
         </div>
 
         <!-- Charts Row -->
@@ -139,7 +185,7 @@
               </div>
               <div class="section-body">
                 <div class="record-list" id="overviewPromptList">
-                  <div class="record-item"><div class="record-dot blue"></div><div class="record-text">加载中...</div></div>
+                  <div class="record-item"><div class="record-dot blue"></div><div class="record-text">系统就绪，等待数据上报...</div></div>
                 </div>
               </div>
             </div>
@@ -156,7 +202,7 @@
         </div>
       </div>
 
-      <!-- ========== View 1: 提示词记录 ========== -->
+      <!-- ========== View 2: 提示词记录 ========== -->
       <div class="view" id="view-prompts">
         <div class="page-header">
           <div>
@@ -165,31 +211,33 @@
           </div>
         </div>
         <div class="prompts-layout">
-          <div class="card-section prompts-userlist">
-            <div class="section-header">
-              <h3>用户列表</h3>
-              <span class="text-sm text-muted" id="promptUserCount"></span>
+          <!-- Left: User list -->
+          <div class="table-wrap prompts-userlist">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <strong>用户列表</strong>
+                <span class="text-sm text-muted" id="promptUserCount">共 8 位</span>
+              </div>
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input placeholder="搜索…" id="promptSearch">
+              </div>
             </div>
-            <div class="section-body" style="max-height:calc(100vh - 220px);overflow-y:auto">
-              <table>
-                <thead><tr><th>用户</th><th>提示词</th><th>最近使用</th></tr></thead>
-                <tbody id="promptUserTableBody"></tbody>
-              </table>
+            <table>
+              <thead><tr><th class="sortable" data-sort="name" data-type="string">用户名 <span class="sort-icon">⇅</span></th><th>所属组 <button class="col-action" id="roleFilterBtn">▼</button></th><th class="sortable" data-sort="count" data-type="number">记录数 <span class="sort-icon">⇅</span></th><th class="sortable" data-sort="date" data-type="date">最近提交 <span class="sort-icon">⇅</span></th></tr></thead>
+              <tbody id="promptTableBody">
+              </tbody>
+            </table>
+            <div class="filter-popover" id="roleFilterPopover" style="display:none">
+              <div class="filter-option active" data-role="">全部</div>
             </div>
           </div>
-          <div class="prompts-detail" id="promptsDetail">
-            <div class="detail-header">
-              <h3 id="promptsDetailTitle">请选择用户</h3>
-              <span class="count" id="promptsDetailCount"></span>
-            </div>
-            <div class="detail-body" id="promptsDetailBody">
-              <div class="empty"><p>点击左侧用户查看详情</p></div>
-            </div>
-          </div>
+          <!-- Right: Prompt records -->
+          <div class="prompts-detail" id="promptsDetail"></div>
         </div>
       </div>
 
-      <!-- ========== View 2: 积分监控 ========== -->
+      <!-- ========== View 3: 积分监控 ========== -->
       <div class="view" id="view-credits">
         <div class="page-header">
           <div>
@@ -197,100 +245,146 @@
             <div class="sub">用户即梦积分变化记录（每10分钟自动采集）</div>
           </div>
         </div>
-
-        <!-- KPI Row -->
-        <div class="kpi-row" id="creditsKpiRow"></div>
-
-        <!-- Table -->
+        <div class="stats" id="creditsKpiRow" style="grid-template-columns:repeat(5,1fr)">
+          <div class="stat-card c1">
+            <div class="card-top"><div class="card-icon">👥</div></div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">在线员工</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="card-top"><div class="card-icon">🎬</div><span class="card-tag">今日</span></div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">今日视频消耗</div>
+            <div class="trend" id="creditsTodayVideoTrend"></div>
+          </div>
+          <div class="stat-card c5">
+            <div class="card-top"><div class="card-icon">🖼</div><span class="card-tag">今日</span></div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">今日图片消耗</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="card-top"><div class="card-icon">🎬</div><span class="card-tag">本月</span></div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">本月视频消耗</div>
+            <div class="trend" id="creditsMonthVideoTrend"></div>
+          </div>
+          <div class="stat-card c5">
+            <div class="card-top"><div class="card-icon">🖼</div><span class="card-tag">本月</span></div>
+            <div class="num" data-count="0">0</div>
+            <div class="label">本月图片消耗</div>
+          </div>
+        </div>
         <div class="table-wrap">
           <div class="toolbar">
-            <div class="toolbar-left">
-              <strong>积分记录</strong>
-              <input type="date" id="creditStartDate" style="margin-left:12px;font-size:12px" />
-              <span class="text-sm text-muted">至</span>
-              <input type="date" id="creditEndDate" style="font-size:12px" />
-              <button class="btn btn-sm" id="creditDateFilterBtn">筛选</button>
+            <div class="toolbar-left"><strong>员工积分汇总</strong></div>
+            <div class="toolbar-right" style="display:flex;align-items:center;gap:8px">
+              <input type="date" id="creditStartDate" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:var(--card);color:var(--text)">
+              <span style="color:var(--muted);font-size:13px">至</span>
+              <input type="date" id="creditEndDate" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:var(--card);color:var(--text)">
+              <button class="btn btn-sm btn-primary" id="creditDateFilterBtn">筛选</button>
               <button class="btn btn-sm" id="creditDateResetBtn">重置</button>
-            </div>
-            <div class="toolbar-right">
               <div class="search-box">
-                <input type="search" id="creditSearch" placeholder="搜索员工..." />
+                <span class="search-icon">🔍</span>
+                <input placeholder="搜索用户名…" id="creditSearch">
               </div>
             </div>
           </div>
           <table>
-            <thead><tr id="creditTableHead"></tr></thead>
+            <thead id="creditTableHead"><tr><th class="sortable" data-sort="name" data-type="string">员工 <span class="sort-icon">⇅</span></th><th class="sortable" data-sort="today" data-type="number">周期消耗 <span class="sort-icon">⇅</span></th><th>周期视频</th><th>周期图片</th><th class="sortable" data-sort="month" data-type="number">累计消耗 <span class="sort-icon">⇅</span></th><th>最近检测</th><th>操作</th></tr></thead>
             <tbody id="creditTableBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- ========== View 3: 用户管理 ========== -->
+      <!-- ========== View 4: 用户管理 ========== -->
       <div class="view" id="view-users">
         <div class="page-header">
           <div>
             <h1>用户管理</h1>
-            <div class="sub">账户与权限管理</div>
+            <div class="sub">管理团队成员和组长分配</div>
           </div>
           <div class="page-header-actions">
-            <button class="btn btn-primary" data-view-action="register">注册新用户</button>
+            <button class="btn btn-sm" id="createGroupBtn">+ 创建组</button>
+            <button class="btn btn-sm btn-primary" id="regUserBtn">+ 注册用户</button>
           </div>
         </div>
 
-        <!-- System Config (admin only) -->
-        <div class="table-wrap" id="settingsSection" style="margin-bottom:20px">
+        <!-- Create Group Form -->
+        <div class="table-wrap" id="createGroupSection" style="display:none">
           <div class="toolbar">
-            <div class="toolbar-left"><strong>⚙️ 系统设置</strong><span class="text-sm text-muted">仅超级管理员可修改</span></div>
+            <div class="toolbar-left"><strong>创建新组</strong></div>
+            <button class="btn btn-sm" id="createGroupCancelBtn">✕ 关闭</button>
           </div>
           <div class="usr-reg-form">
             <div class="form-group">
-              <label>积分采集间隔（分钟）</label>
-              <div style="display:flex;gap:8px;align-items:center">
-                <input type="number" id="detectionInterval" min="1" max="1440" value="30" style="width:120px">
-                <span class="text-sm text-muted">1-1440 分钟，默认 30 分钟</span>
-              </div>
+              <label>组名</label>
+              <input type="text" id="newGroupName" placeholder="如 设计组">
             </div>
             <div class="form-group">
-              <label>Platform Credit Type Mapping (for image/video statistics)</label>
-              <div style="display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:10px;max-width:760px">
-                <div>
-                  <div class="text-sm text-muted" style="margin-bottom:4px">Dreamina</div>
-                  <select id="creditTypeDreamina">
-                    <option value="video">Video Credits</option>
-                    <option value="image">Image Credits</option>
-                  </select>
-                </div>
-                <div>
-                  <div class="text-sm text-muted" style="margin-bottom:4px">LibTV</div>
-                  <select id="creditTypeLibtv">
-                    <option value="video">Video Credits</option>
-                    <option value="image">Image Credits</option>
-                  </select>
-                </div>
-                <div>
-                  <div class="text-sm text-muted" style="margin-bottom:4px">Lovart</div>
-                  <select id="creditTypeLovart">
-                    <option value="video">Video Credits</option>
-                    <option value="image">Image Credits</option>
-                  </select>
-                </div>
-              </div>
-              <div class="text-sm text-muted" style="margin-top:6px">Save to affect future reports; click "Apply To History" to backfill historical records.</div>
+              <label>组长</label>
+              <select class="usr-group-select" id="newGroupLeader"><option value="">暂不指定</option></select>
             </div>
             <div class="form-actions">
-              <button class="btn btn-primary" id="saveSettingsBtn">保存设置</button>
-              <button class="btn" id="applyHistoryCreditTypeBtn">Apply To History</button>
-              <span id="settingsMsg" class="text-sm" style="margin-left:8px"></span>
+              <button class="btn" id="createGroupCancelBtn2">取消</button>
+              <button class="btn btn-primary" id="createGroupSubmitBtn">创建</button>
             </div>
           </div>
         </div>
 
-        <!-- Group Management -->
-        <div class="table-wrap" style="margin-bottom:20px">
+        <!-- Register User Modal -->
+        <div class="table-wrap" id="regUserSection" style="display:none">
+          <div class="toolbar">
+            <div class="toolbar-left"><strong>注册新用户</strong></div>
+            <button class="btn btn-sm" id="regCancelBtn">✕ 关闭</button>
+          </div>
+          <div class="usr-reg-form">
+            <div class="form-group">
+              <label>账号</label>
+              <input type="text" id="regAccount" placeholder="登录账号，如 user12">
+            </div>
+            <div class="form-group">
+              <label>密码</label>
+              <input type="password" id="regPassword" placeholder="至少 6 位">
+            </div>
+            <div class="form-group">
+              <label>用户名（昵称）</label>
+              <input type="text" id="regNickname" placeholder="如 林十二">
+            </div>
+            <div class="form-group">
+              <label>所属组</label>
+              <select class="usr-group-select" id="regLeader"></select>
+            </div>
+            <div class="form-actions">
+              <button class="btn" id="regCancelBtn2">取消</button>
+              <button class="btn btn-primary" id="regSubmitBtn">注册</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- User List -->
+        <div class="table-wrap">
           <div class="toolbar">
             <div class="toolbar-left">
-              <strong>小组管理</strong>
-              <button class="btn btn-sm btn-primary" id="createGroupBtn" style="margin-left:12px">创建小组</button>
+              <strong>用户列表</strong>
+              <span class="text-sm text-muted" id="userCount">共 0 位用户</span>
+            </div>
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input placeholder="搜索账号或用户名…" id="userSearch">
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>账号</th><th>用户名</th><th>身份</th><th>所属组</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Group Management Panel -->
+        <div class="table-wrap" style="margin-top:20px">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <strong>组管理</strong>
+              <span class="text-sm text-muted" id="groupCount">共 0 个组</span>
             </div>
           </div>
           <table>
@@ -298,46 +392,9 @@
             <tbody id="groupTableBody"></tbody>
           </table>
         </div>
-        <div class="modal-overlay" id="createGroupModalOverlay" style="display:none">
-          <div class="modal" role="dialog" style="max-width:420px">
-            <div class="modal-header"><h3>创建小组</h3><button class="drawer-close" data-close="createGroupModal">&times;</button></div>
-            <div class="modal-body" style="padding:20px">
-              <div style="margin-bottom:14px"><label>组名</label><input type="text" id="newGroupName" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px" /></div>
-              <div><label>组长</label><select id="newGroupLeader" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px"></select></div>
-            </div>
-            <div class="modal-footer"><button class="btn" data-close="createGroupModal">取消</button><button class="btn btn-primary" id="createGroupSaveBtn">创建</button></div>
-          </div>
-        </div>
-
-        <!-- User Table -->
-        <div class="table-wrap">
-          <div class="toolbar">
-            <div class="toolbar-left">
-              <strong>用户列表</strong>
-              <button class="btn btn-sm btn-primary" id="createUserBtn" style="margin-left:12px">创建用户</button>
-            </div>
-          </div>
-          <table>
-            <thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>组别</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody id="userTableBody"></tbody>
-          </table>
-        </div>
-        <!-- Register Modal -->
-        <div class="modal-overlay" id="registerModalOverlay" style="display:none">
-          <div class="modal" role="dialog" style="max-width:420px">
-            <div class="modal-header"><h3>创建用户</h3><button class="drawer-close" data-close="registerModal">&times;</button></div>
-            <div class="modal-body" style="padding:20px">
-              <div style="margin-bottom:14px"><label>用户名</label><input type="text" id="regUsername" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px" /></div>
-              <div style="margin-bottom:14px"><label>密码</label><input type="password" id="regPassword" placeholder="至少 6 位" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px" /></div>
-              <div style="margin-bottom:14px"><label>真实姓名</label><input type="text" id="regRealName" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px" /></div>
-              <div><label>小组</label><select id="regGroupId" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px"></select></div>
-            </div>
-            <div class="modal-footer"><button class="btn" data-close="registerModal">取消</button><button class="btn btn-primary" id="registerSaveBtn">创建</button></div>
-          </div>
-        </div>
       </div>
 
-      <!-- ========== View 4: 效率分析 ========== -->
+      <!-- ========== View 5: 效率分析 ========== -->
       <div class="view" id="view-efficiency">
         <div class="page-header">
           <div>
@@ -345,32 +402,36 @@
             <div class="sub eff-role-label">全公司效率数据</div>
           </div>
           <div class="page-header-actions">
-            <div id="effTypeTabs">
-              <button class="eff-type-tab active" data-type="img">图片效率</button>
-              <button class="eff-type-tab" data-type="vid">视频效率</button>
-              <button class="eff-type-tab" data-type="all">综合效率</button>
+            <div class="eff-type-tabs" id="effTypeTabs" title="切换图表展示维度">
+              <button class="eff-type-tab active" data-type="img">图片</button>
+              <button class="eff-type-tab" data-type="vid">视频</button>
+              <button class="eff-type-tab" data-type="all">综合</button>
             </div>
-            <div id="effTimeTabs" class="date-tabs">
-              <button class="date-tab active" data-period="last">最近</button>
-              <button class="date-tab" data-period="month">本月</button>
-              <button class="date-tab" data-period="quarter">本季</button>
+            <div class="date-tabs" id="effTimeTabs">
+              <button class="date-tab" data-period="last">上月</button>
+              <button class="date-tab active" data-period="month">本月</button>
+              <button class="date-tab" data-period="quarter">近3月</button>
             </div>
-            <button class="btn btn-sm" id="exportBtn">导出CSV</button>
-            <button class="btn btn-sm" onclick="renderEffPage()">刷新</button>
+            <button class="btn btn-sm" id="exportBtn">📥 导出</button>
+            <button class="btn btn-sm" onclick="showToast('已刷新数据')">⟳ 刷新</button>
           </div>
         </div>
 
         <!-- KPI Cards (admin) -->
         <div class="eff-kpi-row admin-only" id="effAdminKPI"></div>
+
         <!-- Leader: Team Overview -->
         <div class="eff-kpi-row leader-only" style="display:none" id="effLeaderKPI"></div>
 
         <!-- Ranking Table -->
         <div class="table-wrap eff-table-scroll">
           <div class="toolbar">
-            <div class="toolbar-left"><strong id="effTableTitle">员工本月平均效率排行（全公司）</strong></div>
-            <div class="toolbar-right">
-              <div class="search-box"><input type="search" id="effSearch" placeholder="搜索员工..." /></div>
+            <div class="toolbar-left">
+              <strong id="effTableTitle">员工本月平均效率排行（全公司）</strong>
+            </div>
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input placeholder="搜索员工…" id="effSearch">
             </div>
           </div>
           <table>
@@ -379,16 +440,16 @@
           </table>
         </div>
 
-        <!-- Charts -->
-        <div class="dual-col" style="margin-top:24px">
+        <!-- Charts Row -->
+        <div class="dual-col">
           <div class="chart-section">
-            <div class="section-header"><h3>团队效率对比</h3></div>
-            <div class="section-summary" id="deptChartSummary">本月各团队图片效率对比</div>
+            <div class="section-header"><h3>部门效率对比</h3></div>
+            <div class="section-summary" id="deptChartSummary">本月各团队图片产出效率对比</div>
             <div class="bar-chart-area" id="deptEffChartArea"><svg viewBox="0 0 500 260" preserveAspectRatio="xMidYMid meet" id="deptEffChartSvg"></svg></div>
           </div>
           <div class="chart-section">
             <div class="section-header"><h3>效率趋势</h3></div>
-            <div class="section-summary" id="trendChartSummary"></div>
+            <div class="section-summary" id="trendChartSummary">最近 4 周图片效率变化</div>
             <div class="chart-area"><svg viewBox="0 0 500 260" preserveAspectRatio="xMidYMid meet" id="effTrendSvg"></svg></div>
           </div>
         </div>
@@ -397,7 +458,7 @@
         <div class="alert-card" id="effAlerts"></div>
       </div>
 
-      <!-- ========== View 5: 我的团队 ========== -->
+      <!-- ========== View 6: 我的团队 ========== -->
       <div class="view" id="view-team">
         <div class="page-header">
           <div>
@@ -408,10 +469,12 @@
             <select id="teamGroupSelect" class="usr-group-select" style="min-width:140px"></select>
           </div>
         </div>
+        </div>
 
-        <!-- Team KPI -->
+        <!-- Team Overview -->
         <div class="eff-kpi-row" id="teamKPIRow"></div>
 
+        <!-- Member Cards -->
         <!-- Dual Col: Credit Breakdown + Ranking -->
         <div class="dual-col" style="margin-bottom:24px">
           <div class="card-section">
@@ -488,7 +551,7 @@
       </div>
 
     </div>
-  </main>
+  </div>
 </div>
 </div>
 
@@ -507,9 +570,12 @@
   <div class="modal" role="dialog" aria-label="积分详情">
     <div class="modal-header">
       <h3 id="creditModalTitle">积分详情</h3>
-      <button class="drawer-close" data-close="creditModalOverlay" aria-label="关闭弹窗">&times;</button>
+      <button class="drawer-close" data-close="creditModal" aria-label="关闭弹窗">&times;</button>
     </div>
-    <div class="modal-body" id="creditModalBody" style="padding:0 20px 20px"></div>
+    <div class="modal-body" id="creditModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" data-close="creditModal">关闭</button>
+    </div>
   </div>
 </div>
 
@@ -537,8 +603,491 @@
   </div>
 </div>
 
+<!-- ===== Toast ===== -->
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="admin.js"></script>
-</body>
-</html>
+<script>
+// ===== Globals & Auth =====
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let allGroups = [];
+let allUsers = [];
+let allPrompts = [];
+const promptTextStore = new Map();
+let ptkCounter = 0;
+let _trigger = null;
+
+async function api(method, path, body) {
+  const token = localStorage.getItem('token');
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/dreamina/api/' + path, opts);
+  if (res.status === 401) { logout(); return null; }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { showToast(data.error || '请求失败'); return null; }
+  return data;
+}
+
+// ===== Login =====
+async function checkAuth() {
+  const token = localStorage.getItem('token');
+  if (!token) { showLogin(); return; }
+  const data = await api('GET', 'auth/me');
+  if (!data || !data.ok) { showLogin(); return; }
+  currentUser = data.user;
+  showApp();
+}
+
+async function doLogin() {
+  const username = $('loginUser').value.trim();
+  const password = $('loginPass').value.trim();
+  if (!username || !password) { $('loginError').style.display = 'block'; $('loginError').textContent = '请输入账号和密码'; return; }
+  const res = await fetch('/dreamina/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) { $('loginError').style.display = 'block'; $('loginError').textContent = data.error || '登录失败'; return; }
+  localStorage.setItem('token', data.token);
+  currentUser = data.user;
+  showApp();
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  currentUser = null;
+  $('loginWrap').classList.add('show');
+  $('appLayout').style.display = 'none';
+  $('loginUser').value = '';
+  $('loginPass').value = '';
+  $('loginError').style.display = 'none';
+}
+
+function showLogin() {
+  $('loginWrap').classList.add('show');
+  $('appLayout').style.display = 'none';
+}
+
+function showApp() {
+  $('loginWrap').classList.remove('show');
+  $('appLayout').style.display = '';
+  const isAdmin = currentUser.isAdmin;
+  const isLeader = currentUser.isLeader;
+  // Update sidebar user info
+  const card = document.querySelector('.user-card');
+  if (card) {
+    card.querySelector('.avatar').textContent = (currentUser.realName || currentUser.username).charAt(0);
+    card.querySelector('.name').textContent = currentUser.realName || currentUser.username;
+    card.querySelector('.role').textContent = isAdmin ? '超级管理员' : (isLeader ? (currentUser.groupName || '组长') : '组员');
+  }
+  // Show/hide nav items based on role
+  const navLinks = $('mainNav').querySelectorAll('a[data-view]');
+  const leaderOnly = ['efficiency', 'team', 'credits'];
+  const adminOnly = ['overview', 'prompts', 'users'];
+  navLinks.forEach(a => {
+    const view = a.dataset.view;
+    if (isAdmin) { a.style.display = ''; }
+    else if (isLeader) { a.style.display = leaderOnly.includes(view) ? '' : 'none'; }
+    else { a.style.display = 'none'; }
+  });
+  // Show/hide admin-only and leader-only elements
+  document.querySelectorAll('.admin-only').forEach(el => { el.style.display = isAdmin ? '' : 'none'; });
+  document.querySelectorAll('.leader-only').forEach(el => { el.style.display = (!isAdmin && isLeader) ? '' : 'none'; });
+  // Navigate to first visible view
+  const firstVisible = isAdmin ? 'overview' : 'team';
+  const link = $('mainNav').querySelector(`a[data-view="${firstVisible}"]`);
+  if (link) link.click();
+  // Load all data
+  loadData();
+}
+
+$('loginBtn').addEventListener('click', doLogin);
+$('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginPass').focus(); });
+$('logoutBtn').addEventListener('click', logout);
+
+// ===== DOM Refs =====
+const dom = {
+  nav: $('mainNav'), chartSvg: $('chartSvg'), chartArea: $('chartArea'),
+  chartTooltip: $('chartTooltip'), chartLabels: $('chartLabels'),
+  drawerOverlay: $('drawerOverlay'), drawer: $('drawer'),
+  drawerTitle: $('drawerTitle'), drawerBody: $('drawerBody'),
+  creditModalOverlay: $('creditModalOverlay'), creditModalTitle: $('creditModalTitle'),
+  editUserModalOverlay: $('editUserModalOverlay'),
+  creditModalBody: $('creditModalBody'), toastContainer: $('toastContainer'),
+  promptSearch: $('promptSearch'), creditSearch: $('creditSearch'), userSearch: $('userSearch'),
+  promptTableBody: $('promptTableBody'), creditTableBody: $('creditTableBody'),
+  userTableBody: $('userTableBody'),
+  sidebar: document.querySelector('.sidebar'), sidebarBackdrop: $('sidebarBackdrop'),
+  hamburgerBtn: $('hamburgerBtn'), themeToggle: $('themeToggle'),
+};
+const views = document.querySelectorAll('.view');
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function showToast(msg, dur = 3000) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  dom.toastContainer.appendChild(t); setTimeout(() => t.remove(), dur);
+}
+
+// ===== Navigation =====
+dom.nav.addEventListener('click', e => {
+  const a = e.target.closest('a[data-view]'); if (!a) return;
+  const target = a.dataset.view;
+  dom.nav.querySelectorAll('a').forEach(el => el.classList.remove('active'));
+  a.classList.add('active');
+  views.forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + target);
+  if (el) { el.classList.add('active'); animateNumbers(el); }
+  if (window.innerWidth <= 768) closeSidebar();
+});
+
+// ===== Theme =====
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : '';
+  dom.themeToggle.textContent = dark ? '\u2600\ufe0f \u6d45\u8272' : '\ud83c\udf19 \u6df1\u8272';
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
+}
+dom.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme !== 'dark'));
+if (localStorage.getItem('theme') === 'dark') applyTheme(true);
+
+// ===== Mobile Sidebar =====
+function closeSidebar() { dom.sidebar.classList.remove('open'); dom.sidebarBackdrop.classList.remove('visible'); }
+dom.hamburgerBtn.addEventListener('click', () => { dom.sidebar.classList.toggle('open'); dom.sidebarBackdrop.classList.toggle('visible'); });
+dom.sidebarBackdrop.addEventListener('click', closeSidebar);
+
+// ===== Keyboard =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (dom.drawer.classList.contains('open')) closeDrawer();
+    else if (dom.creditModalOverlay.classList.contains('open')) closeCreditModal();
+    else if (dom.editUserModalOverlay.classList.contains('open')) closeEditUserModal();
+  }
+});
+
+// ===== Animated Numbers =====
+function animateNumbers(container) {
+  container.querySelectorAll('.stat-card .num[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count); if (isNaN(target)) return;
+    const dur = 600, start = performance.now();
+    function step(now) { const p = Math.min((now - start) / dur, 1); const e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(e * target).toLocaleString(); if (p < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  });
+}
+
+// ===== Data Loading =====
+async function loadData() {
+  await loadGroups();
+  const promises = [loadUsers()];
+  if (currentUser.isAdmin) {
+    promises.push(loadOverviewStats(), loadAdminPrompts(), loadCreditsMonitor());
+  }
+  if (currentUser.isLeader && !currentUser.isAdmin) {
+    promises.push(loadCreditsMonitor());
+  }
+  await Promise.all(promises);
+  // Update group filter popover
+  updateGroupFilter();
+  // Render efficiency (API-driven)
+  renderEffPage();
+  // Render team page only if user is leader or admin
+  renderTeamPage();
+}
+
+async function loadGroups() {
+  const data = await api('GET', 'admin/groups');
+  if (data && data.ok) { allGroups = data.groups; renderRegGroupOptions(); renderCreateGroupLeaderOptions(); }
+}
+
+async function loadUsers() {
+  const data = await api('GET', 'admin/users');
+  if (data && data.ok) { allUsers = data.users; renderUserTable(); renderGroupTable(); }
+}
+
+async function loadOverviewStats() {
+  const [statsData, kpiData] = await Promise.all([
+    api('GET', 'admin/stats'),
+    api('GET', 'admin/kpi/credits')
+  ]);
+  if (!statsData || !statsData.ok) return;
+  const s = statsData.stats;
+  const kpi = kpiData?.ok ? kpiData : {};
+  const cards = document.querySelectorAll('#view-overview .kpi-row .stat-card');
+  // 0: 在线员工  1: 今日视频  2: 今日图片  3: 本月视频  4: 本月图片  5: 提示词
+  if (cards[0]) { cards[0].querySelector('.num').dataset.count = s.onlineUsers; cards[0].querySelector('.num').textContent = s.onlineUsers; }
+  if (cards[1]) { cards[1].querySelector('.num').dataset.count = kpi.todayVideo || 0; cards[1].querySelector('.num').textContent = (kpi.todayVideo || 0).toLocaleString(); }
+  if (cards[2]) { cards[2].querySelector('.num').dataset.count = kpi.todayImage || 0; cards[2].querySelector('.num').textContent = (kpi.todayImage || 0).toLocaleString(); }
+  if (cards[3]) { cards[3].querySelector('.num').dataset.count = kpi.monthVideo || 0; cards[3].querySelector('.num').textContent = (kpi.monthVideo || 0).toLocaleString(); }
+  if (cards[4]) { cards[4].querySelector('.num').dataset.count = kpi.monthImage || 0; cards[4].querySelector('.num').textContent = (kpi.monthImage || 0).toLocaleString(); }
+  if (cards[5]) { cards[5].querySelector('.num').dataset.count = s.totalPrompts; cards[5].querySelector('.num').textContent = s.totalPrompts; }
+  // Trends
+  const t1 = $('overviewTodayVideoTrend');
+  if (t1) {
+    const ch = parseInt(kpi.todayChange) || 0;
+    t1.textContent = ch > 0 ? `↑${ch}%` : ch < 0 ? `↓${Math.abs(ch)}%` : '持平';
+    t1.className = 'trend ' + (ch > 0 ? 'down' : ch < 0 ? 'up' : 'neutral');
+  }
+  const t2 = $('overviewMonthVideoTrend');
+  if (t2) {
+    const ch = parseInt(kpi.monthChange) || 0;
+    t2.textContent = ch > 0 ? `↑${ch}%` : ch < 0 ? `↓${Math.abs(ch)}%` : '持平';
+    t2.className = 'trend ' + (ch > 0 ? 'down' : ch < 0 ? 'up' : 'neutral');
+  }
+  animateNumbers($('view-overview'));
+  loadRecentPrompts();
+  loadCreditBreakdown(kpiData);
+}
+
+async function loadRecentPrompts() {
+  const data = await api('GET', 'admin/prompts?limit=5&noImages=1');
+  if (!data || !data.ok) return;
+  const list = data.prompts;
+  const container = document.querySelector('.record-list');
+  if (!container) return;
+  if (!list.length) { container.innerHTML = '<div class="empty"><p>暂无记录</p></div>'; return; }
+  container.innerHTML = list.map(p => {
+    const name = p.real_name || p.username;
+    const preview = (p.submitted_prompt || p.optimized_prompt || p.original_prompt || '').slice(0, 20);
+    const time = new Date(p.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const dotClass = Math.random() > 0.5 ? 'blue' : 'green';
+    return `<div class="record-item"><div class="record-dot ${dotClass}"></div><div class="record-text"><span class="name">${esc(name)}</span> 提交了"${esc(preview)}"<span class="time">${esc(time)}</span></div></div>`;
+  }).join('');
+}
+
+async function loadCreditBreakdown(cached) {
+  const data = cached || await api('GET', 'admin/kpi/credits');
+  if (!data || !data.ok) return;
+  const groups = data.byGroup || [];
+  const total = groups.reduce((s, g) => s + (parseInt(g.month) || 0), 0);
+  const colors = ['var(--brand)', 'var(--purple)', 'var(--ok)', 'var(--warn)', '#EC4899', '#06B6D4'];
+  const el = $('breakdownList');
+  if (!el) return;
+  el.innerHTML = groups.map((g, i) => {
+    const pct = total > 0 ? ((parseInt(g.month) || 0) / total * 100).toFixed(0) : 0;
+    return `<div class="breakdown-item"><div class="breakdown-color" style="background:${colors[i % colors.length]}"></div><div class="breakdown-info"><span class="name">${esc(g.group_name || '未分组')}</span><div class="bar-bg"><div class="bar-fill" data-width="${pct}" style="background:${colors[i % colors.length]}"></div></div></div><span class="breakdown-val">${pct}%</span></div>`;
+  }).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.width + '%'; }); }));
+}
+
+async function loadAdminPrompts() {
+  const data = await api('GET', 'admin/prompts?limit=100&noImages=1');
+  if (!data || !data.ok) return;
+  allPrompts = data.prompts;
+  const badge = $('navPromptBadge');
+  if (badge) { badge.textContent = data.total; badge.style.display = data.total > 0 ? '' : 'none'; }
+  renderPromptUserList();
+}
+
+let creditDateStart = '', creditDateEnd = '';
+
+async function loadCreditsMonitor() {
+  const params = new URLSearchParams();
+  if (creditDateStart) params.set('startDate', creditDateStart);
+  if (creditDateEnd) params.set('endDate', creditDateEnd);
+  const qs = params.toString() ? '?' + params.toString() : '';
+
+  const [monitorData, kpiData] = await Promise.all([
+    api('GET', 'admin/credits/monitor' + qs),
+    api('GET', 'admin/kpi/credits' + qs)
+  ]);
+  if (kpiData && kpiData.ok) renderCreditsKPI(kpiData);
+  if (monitorData && monitorData.ok) renderCreditsMonitor(monitorData.users);
+}
+
+$('creditDateFilterBtn')?.addEventListener('click', () => {
+  creditDateStart = $('creditStartDate')?.value || '';
+  creditDateEnd = $('creditEndDate')?.value || '';
+  if (!creditDateStart && !creditDateEnd) return;
+  loadCreditsMonitor();
+});
+
+$('creditDateResetBtn')?.addEventListener('click', () => {
+  creditDateStart = ''; creditDateEnd = '';
+  if ($('creditStartDate')) $('creditStartDate').value = '';
+  if ($('creditEndDate')) $('creditEndDate').value = '';
+  loadCreditsMonitor();
+});
+
+function renderCreditsKPI(data) {
+  const viewCredits = $('view-credits');
+  if (!viewCredits) return;
+  const cards = viewCredits.querySelectorAll('#creditsKpiRow .stat-card');
+  const onlineCount = document.querySelectorAll('#creditTableBody tr').length;
+  const periodLabel = (creditDateStart || creditDateEnd) ? '筛选' : '今日';
+  const accumLabel = (creditDateStart || creditDateEnd) ? '至今' : '本月';
+  if (cards[0]) { cards[0].querySelector('.num').dataset.count = onlineCount; cards[0].querySelector('.num').textContent = onlineCount; }
+  if (cards[1]) { cards[1].querySelector('.num').dataset.count = data.todayVideo || 0; cards[1].querySelector('.num').textContent = (data.todayVideo || 0).toLocaleString(); cards[1].querySelector('.card-tag').textContent = periodLabel; }
+  if (cards[2]) { cards[2].querySelector('.num').dataset.count = data.todayImage || 0; cards[2].querySelector('.num').textContent = (data.todayImage || 0).toLocaleString(); cards[2].querySelector('.card-tag').textContent = periodLabel; }
+  if (cards[3]) { cards[3].querySelector('.num').dataset.count = data.monthVideo || 0; cards[3].querySelector('.num').textContent = (data.monthVideo || 0).toLocaleString(); cards[3].querySelector('.card-tag').textContent = accumLabel; }
+  if (cards[4]) { cards[4].querySelector('.num').dataset.count = data.monthImage || 0; cards[4].querySelector('.num').textContent = (data.monthImage || 0).toLocaleString(); cards[4].querySelector('.card-tag').textContent = accumLabel; }
+
+  // Update table headers based on filter
+  const ths = $('creditTableHead')?.querySelectorAll('th');
+  if (ths && ths[1]) ths[1].innerHTML = periodLabel + '消耗 <span class="sort-icon">⇅</span>';
+  if (ths && ths[2]) ths[2].textContent = periodLabel + '视频';
+  if (ths && ths[3]) ths[3].textContent = periodLabel + '图片';
+  if (ths && ths[4]) ths[4].innerHTML = accumLabel + '消耗 <span class="sort-icon">⇅</span>';
+  const t1 = $('creditsTodayVideoTrend');
+  if (t1) {
+    const ch = parseInt(data.todayChange) || 0;
+    t1.textContent = ch > 0 ? `↑${ch}%` : ch < 0 ? `↓${Math.abs(ch)}%` : '持平';
+    t1.className = 'trend ' + (ch > 0 ? 'down' : ch < 0 ? 'up' : 'neutral');
+  }
+  const t2 = $('creditsMonthVideoTrend');
+  if (t2) {
+    const ch = parseInt(data.monthChange) || 0;
+    t2.textContent = ch > 0 ? `↑${ch}%` : ch < 0 ? `↓${Math.abs(ch)}%` : '持平';
+    t2.className = 'trend ' + (ch > 0 ? 'down' : ch < 0 ? 'up' : 'neutral');
+  }
+  animateNumbers(viewCredits);
+}
+
+// ===== Prompt User List =====
+function renderPromptUserList() {
+  if (!currentUser.isAdmin) return;
+  // Build user prompt summary from allPrompts
+  const userMap = {};
+  allPrompts.forEach(p => {
+    const key = p.username + '_' + p.user_id;
+    if (!userMap[key]) {
+      userMap[key] = { username: p.username, realName: p.real_name, groupName: p.group_name, userId: p.user_id, count: 0, lastDate: null };
+    }
+    userMap[key].count++;
+    const d = new Date(p.created_at);
+    if (!userMap[key].lastDate || d > userMap[key].lastDate) userMap[key].lastDate = d;
+  });
+  const users = Object.values(userMap).sort((a, b) => b.count - a.count);
+  $('promptUserCount').textContent = `共 ${users.length} 位`;
+  dom.promptTableBody.innerHTML = users.map(u => {
+    const name = u.realName || u.username;
+    const label = u.username + (u.realName ? '\uff08' + u.realName + '\uff09' : '');
+    const groupTag = u.groupName ? `<span class="tag tag-default">${esc(u.groupName)}</span>` : '<span class="text-muted">\u2014</span>';
+    const lastStr = u.lastDate ? u.lastDate.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    return `<tr class="clickable" data-user-id="${u.userId}" data-group="${esc(u.groupName || '')}"><td><strong>${esc(label)}</strong></td><td>${groupTag}</td><td>${u.count}</td><td class="text-sm text-muted">${lastStr}</td></tr>`;
+  }).join('');
+  // Auto-select first user
+  if (users.length > 0) {
+    const first = dom.promptTableBody.querySelector('tr');
+    if (first) { first.classList.add('selected'); loadPromptDetail(users[0].userId, users[0].realName || users[0].username); }
+  }
+}
+
+async function loadPromptDetail(userId, userName) {
+  promptTextStore.clear(); ptkCounter = 0;
+  const data = await api('GET', `admin/prompts?userId=${userId}&limit=50`);
+  if (!data || !data.ok) return;
+  const prompts = data.prompts;
+  const el = $('promptsDetail');
+  if (!prompts.length) {
+    el.innerHTML = '<div class="detail-header"><h3>' + esc(userName) + ' \u7684\u63d0\u793a\u8bcd\u8bb0\u5f55</h3></div><div class="detail-body"><div class="empty"><div class="icon">\ud83d\udced</div><p>\u6682\u65e0\u8bb0\u5f55</p></div></div>';
+    return;
+  }
+  el.innerHTML = '<div class="detail-header"><h3>' + esc(userName) + ' \u7684\u63d0\u793a\u8bcd\u8bb0\u5f55</h3><span class="count">' + prompts.length + ' \u6761\u8bb0\u5f55</span></div><div class="detail-body">' +
+    prompts.map(p => {
+      const time = new Date(p.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const raw = p.original_prompt || '';
+      const opt = p.optimized_prompt || '';
+      const final = p.submitted_prompt || opt;
+      const imgCount = p.images ? p.images.length : 0;
+      const imgHtml = imgCount > 0 ? '<div class="ref-imgs"><div class="ref-imgs-label">\u53c2\u8003\u56fe\u7247 (' + imgCount + ')</div><div class="ref-imgs-row">' + p.images.map(img => {
+        if (img.image_data) {
+          const tag = img.reference_tag || '';
+          return `<div class="ref-img-wrap"><img src="data:${esc(img.mime_type || 'image/png')};base64,${img.image_data}" onclick="window.open(this.src,'_blank')"><span class="ref-img-tag">${esc(tag)}</span></div>`;
+        }
+        return '';
+      }).join('') + '</div></div>' : '';
+      const colHtml = (text, cls) => {
+        const key = 'ptk-' + (ptkCounter++);
+        promptTextStore.set(key, text);
+        return `<div class="col-content${cls ? ' ' + cls : ''}" data-ptk="${key}"><div class="col-text">${esc(text)}</div></div>`;
+      };
+      return `<div class="prompt-card"><div class="meta"><span>${esc(time)}</span><span>${imgCount > 0 ? imgCount + ' \u5f20\u53c2\u8003\u56fe\u7247' : '\u65e0\u53c2\u8003\u56fe\u7247'}</span></div><div class="prompt-cols"><div class="prompt-col"><div class="col-label">\u539f\u59cb\u63d0\u793a\u8bcd</div>${colHtml(raw, '')}</div><div class="prompt-col"><div class="col-label">\u4f18\u5316\u63d0\u793a\u8bcd</div>${colHtml(opt, '')}</div><div class="prompt-col"><div class="col-label">\u6700\u7ec8\u63d0\u793a\u8bcd</div>${colHtml(final, 'final')}</div></div>${imgHtml}</div>`;
+    }).join('') + '</div>';
+  setTimeout(detectTruncatedCells, 50);
+}
+
+function detectTruncatedCells() {
+  document.querySelectorAll('.col-content[data-ptk]').forEach(el => {
+    const inner = el.querySelector('.col-text');
+    el.classList.toggle('is-truncated', inner ? inner.scrollHeight > inner.clientHeight + 1 : false);
+  });
+}
+
+// Prompt table click
+dom.promptTableBody.addEventListener('click', async e => {
+  const row = e.target.closest('tr.clickable');
+  if (!row) return;
+  dom.promptTableBody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+  row.classList.add('selected');
+  const userId = row.dataset.userId;
+  const name = row.querySelector('strong')?.textContent || '';
+  loadPromptDetail(userId, name);
+});
+
+// ===== Group Filter for Prompts =====
+function updateGroupFilter() {
+  const popover = $('roleFilterPopover');
+  if (!popover) return;
+  const groups = allGroups.map(g => g.name);
+  popover.innerHTML = '<div class="filter-option active" data-role="">全部</div>' +
+    groups.map(g => `<div class="filter-option" data-role="${esc(g)}">${esc(g)}</div>`).join('');
+}
+
+const roleFilterBtn = $('roleFilterBtn');
+const roleFilterPopover = $('roleFilterPopover');
+roleFilterBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const open = roleFilterPopover.style.display !== 'none';
+  if (open) { roleFilterPopover.style.display = 'none'; roleFilterBtn.classList.remove('active'); return; }
+  const rect = roleFilterBtn.getBoundingClientRect();
+  const wrap = roleFilterBtn.closest('.table-wrap');
+  const wrapRect = wrap.getBoundingClientRect();
+  roleFilterPopover.style.top = (rect.bottom - wrapRect.top + 4) + 'px';
+  roleFilterPopover.style.left = (rect.left - wrapRect.left) + 'px';
+  roleFilterPopover.style.display = 'flex';
+  roleFilterBtn.classList.add('active');
+});
+roleFilterPopover.addEventListener('click', e => {
+  const opt = e.target.closest('.filter-option'); if (!opt) return;
+  roleFilterPopover.querySelectorAll('.filter-option').forEach(o => o.classList.remove('active'));
+  opt.classList.add('active');
+  const group = opt.dataset.role;
+  dom.promptTableBody.querySelectorAll('tr').forEach(tr => {
+    tr.style.display = (!group || tr.dataset.group === group) ? '' : 'none';
+  });
+  roleFilterPopover.style.display = 'none';
+  roleFilterBtn.classList.toggle('active', !!group);
+});
+document.addEventListener('click', () => { roleFilterPopover.style.display = 'none'; roleFilterBtn.classList.remove('active'); });
+
+// ===== Credits Monitor =====
+function renderCreditsMonitor(users) {
+  const onlineCount = users.filter(u => u.online).length;
+  const viewCredits = $('view-credits');
+  if (viewCredits) {
+    const cards = viewCredits.querySelectorAll('#creditsKpiRow .stat-card');
+    if (cards[0]) { cards[0].querySelector('.num').dataset.count = onlineCount; cards[0].querySelector('.num').textContent = onlineCount; }
+  }
+  dom.creditTableBody.innerHTML = users.map(u => {
+    const name = (u.real_name || u.username);
+    const label = u.username + (u.real_name ? '\uff08' + u.real_name + '\uff09' : '');
+    const periodC = parseInt(u.period_credits) || 0;
+    const totalC = parseInt(u.total_credits) || 0;
+    const periodVideo = parseInt(u.period_video) || 0;
+    const periodImage = parseInt(u.period_image) || 0;
+    const lastCheck = u.last_check ? new Date(u.last_check).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const periodClass = periodC > 3000 ? 'text-bold text-large text-danger' : 'text-bold text-large';
+    const onlineTag = u.online ? '<span class="credit-type-tag video" style="background:var(--ok-bg);color:var(--ok)">在线</span>' : '';
+    return `<tr><td><strong>${esc(label)}</strong> ${onlineTag}</td><td class="${periodClass}">${periodC.toLocaleString()}</td><td class="text-sm">${periodVideo > 0 ? periodVideo.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-sm">${periodImage > 0 ? periodImage.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-bold">${totalC.toLocaleString()}</td><td class="text-sm text-muted">${lastCheck}</td><td><button class="btn btn-sm" data-action="view-credits" data-user-id="${u.user_id}" data-user-name="${esc(name)}">详情</button></td></tr>`;
+  }).join('');
+}
+
+dom.creditTableBody.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action="view-credits"]');
+  if (btn) openCreditModal(btn.dataset.userId, btn.dataset.userName);
+});
+
+async function openCreditModal(userId, userName) {
+  _trigger = document.activeElement;
