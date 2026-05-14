@@ -197,7 +197,7 @@ async function loadData() {
   await Promise.all(promises);
   // Update group filter popover
   updateGroupFilter();
-  if (currentUser.isAdmin) { renderChart(); renderBarChart(); renderOverviewPrompts(); renderOverviewCreditBreakdown(); }
+  if (currentUser.isAdmin) { renderChart(); renderBarChart(); renderOverviewPrompts(); renderOverviewCreditBreakdown(); loadSettings(); }
   renderEffPage();
   // Render team page only if user is leader or admin
   renderTeamPage();
@@ -1334,6 +1334,32 @@ async function renderTeamPage() {
 // ===== Composite Render =====
 async function renderEffPage() { await loadEffRankingData(); renderEffKPI(); renderEffTable(); renderDeptChart(); renderEffTrend(); renderEffAlerts(); }
 // [old renderTeamPage removed — new version in Team Page section]
+
+// ===== Settings =====
+async function loadSettings() {
+  if (!$('settingsSection')) return;
+  if (!currentUser || !currentUser.isAdmin) { $('settingsSection').style.display = 'none'; return; }
+  $('settingsSection').style.display = '';
+  const data = await api('GET', 'admin/settings');
+  if (!data || !data.ok) return;
+  const s = data.settings;
+  $('detectionInterval').value = s.detection_interval || '30';
+  $('creditTypeDreamina').value = s.credit_type_dreamina || 'video';
+  $('creditTypeLibtv').value = s.credit_type_libtv || 'video';
+  $('creditTypeLovart').value = s.credit_type_lovart || 'video';
+}
+
+const _saveSettingsBtn = $('saveSettingsBtn');
+if (_saveSettingsBtn) _saveSettingsBtn.addEventListener('click', async () => {
+  await Promise.all([
+    api('PUT', 'admin/settings', { key: 'detection_interval', value: $('detectionInterval').value }),
+    api('PUT', 'admin/settings', { key: 'credit_type_dreamina', value: $('creditTypeDreamina').value }),
+    api('PUT', 'admin/settings', { key: 'credit_type_libtv', value: $('creditTypeLibtv').value }),
+    api('PUT', 'admin/settings', { key: 'credit_type_lovart', value: $('creditTypeLovart').value }),
+  ]);
+  $('settingsMsg').textContent = '设置已保存';
+  showToast('设置已保存');
+});
 
 // ===== Init =====
 renderChart(); renderBarChart(); loadEfficiencyRanking();

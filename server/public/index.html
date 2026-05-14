@@ -309,6 +309,43 @@
           </div>
         </div>
 
+        <!-- System Settings (admin only) -->
+        <div class="table-wrap admin-only" id="settingsSection" style="margin-bottom:20px">
+          <div class="toolbar">
+            <div class="toolbar-left"><strong>系统设置</strong><span class="text-sm text-muted">仅超级管理员可修改</span></div>
+          </div>
+          <div class="usr-reg-form">
+            <div class="form-group">
+              <label>积分采集间隔（分钟）</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input type="number" id="detectionInterval" min="1" max="1440" value="30" style="width:120px">
+                <span class="text-sm text-muted">1-1440 分钟，默认 30</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>平台积分类型（image=图片 / video=视频）</label>
+              <div style="display:flex;gap:16px">
+                <div>
+                  <div class="text-sm text-muted">即梦</div>
+                  <select id="creditTypeDreamina"><option value="video">视频</option><option value="image">图片</option></select>
+                </div>
+                <div>
+                  <div class="text-sm text-muted">LibTV</div>
+                  <select id="creditTypeLibtv"><option value="video">视频</option><option value="image">图片</option></select>
+                </div>
+                <div>
+                  <div class="text-sm text-muted">Lovart</div>
+                  <select id="creditTypeLovart"><option value="video">视频</option><option value="image">图片</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="saveSettingsBtn">保存设置</button>
+              <span id="settingsMsg" class="text-sm" style="margin-left:8px"></span>
+            </div>
+          </div>
+        </div>
+
         <!-- Create Group Form -->
         <div class="table-wrap" id="createGroupSection" style="display:none">
           <div class="toolbar">
