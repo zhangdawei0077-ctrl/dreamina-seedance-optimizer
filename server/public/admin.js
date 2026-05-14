@@ -1099,30 +1099,7 @@ if ($('exportBtn')) $('exportBtn').addEventListener('click', () => {
 // [old renderTeamCards removed]
 
 
-function renderTeamBarChart() {
-  const members = [...effRankingData].sort((a, b) => (((b.img_eff || 0) + (b.vid_eff || 0)) / 2) - (((a.img_eff || 0) + (a.vid_eff || 0)) / 2));
-  if (!members.length || !$('teamBarChartSvg')) return;
-  const allVals = members.flatMap(m => [(m.img_eff || 0), (m.vid_eff || 0), ((m.img_eff || 0) + (m.vid_eff || 0)) / 2]);
-  const maxV = Math.max(...allVals) * 1.2 || 1;
-  const W = 500, H = 260, pL = 70, pR = 60, pT = 20, pB = 30;
-  const rowH = Math.min(50, (H - pT - pB) / members.length * 0.85); const gap = (H - pT - pB) / members.length;
-  const barH = Math.max(8, rowH * 0.22); const barGap = Math.max(3, rowH * 0.06);
-  const colors = ['var(--brand)', 'var(--purple)', 'var(--ok)']; const labels = ['图片', '视频', '综合'];
-  let html = ''; html += `<text x="${pL}" y="${pT - 2}" fill="var(--muted)" font-size="10">`;
-  labels.forEach((l, i) => { html += `<tspan fill="${colors[i]}" font-weight="600">■</tspan> ${l}  `; }); html += `</text>`;
-  members.forEach((m, i) => {
-    const name = m.real_name || m.username;
-    const baseY = pT + gap * i + (gap - rowH) / 2;
-    const vals = [(m.img_eff || 0), (m.vid_eff || 0), ((m.img_eff || 0) + (m.vid_eff || 0)) / 2];
-    vals.forEach((v, j) => {
-      const y = baseY + j * (barH + barGap); const bw = (v / maxV) * (W - pL - pR);
-      html += `<rect x="${pL}" y="${y}" width="0" height="${barH}" rx="3" data-width="${bw}" fill="${colors[j]}" style="transition:width 0.6s ease ${i * 0.1 + j * 0.05}s;opacity:0.85"/><text x="${pL + bw + 6}" y="${y + barH / 2 + 3}" fill="var(--text)" font-size="10" font-weight="500">${v.toFixed(3)}</text>`;
-    });
-    html += `<text x="${pL - 8}" y="${baseY + rowH / 2 + 4}" text-anchor="end" fill="var(--text)" font-size="12" font-weight="500">${esc(name)}</text>`;
-  });
-  $('teamBarChartSvg').innerHTML = html;
-  requestAnimationFrame(() => requestAnimationFrame(() => { $('teamBarChartSvg').querySelectorAll('rect').forEach(r => { r.setAttribute('width', r.dataset.width); }); }));
-}
+// [old renderTeamBarChart removed — new version in Team Page section]
 // ===== Daily Workload (Real API) =====
 const wkDayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 let wlCurrentDate = new Date();
@@ -1131,48 +1108,7 @@ wlCurrentDate.setHours(0, 0, 0, 0);
 function wlDateKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function wlDateLabel(d) { return String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + ' ' + wkDayNames[d.getDay()]; }
 
-async function renderWorkload() {
-  const key = wlDateKey(wlCurrentDate);
-  const label = wlDateLabel(wlCurrentDate);
-  $('wlDateLabel').textContent = label;
-  const data = await api('GET', `workload?date=${key}`);
-  if (!data || !data.ok) return;
-  const members = data.members || [];
-  const records = data.records || [];
-  let totalImg = 0, totalVid = 0;
-  let filledCount = 0;
-  const recordMap = {};
-  records.forEach(r => { recordMap[r.user_id] = r; });
-  $('wlTableBody').innerHTML = members.map((m, i) => {
-    const color = avatarColors[i % avatarColors.length]; const initial = (m.real_name || m.username).charAt(0);
-    const rec = recordMap[m.user_id] || {};
-    const isFilled = !!recordMap[m.user_id];
-    if (isFilled) filledCount++;
-    const imgVal = rec.img_count || '';
-    const vidVal = rec.video_seconds || '';
-    const noteVal = rec.note || '';
-    const imageCredits = parseInt(rec.day_image_credits) || 0;
-    const videoCredits = parseInt(rec.day_video_credits) || 0;
-    const imgEff = imgVal > 0 && imageCredits > 0 ? (parseInt(imgVal) / imageCredits).toFixed(3) : '—';
-    const vidEff = vidVal > 0 && videoCredits > 0 ? (parseInt(vidVal) / videoCredits).toFixed(2) + 's' : '—';
-    totalImg += parseInt(imgVal) || 0;
-    totalVid += parseInt(vidVal) || 0;
-    return `<tr>
-      <td><div style="display:flex;align-items:center;gap:8px"><div class="ranking-avatar" style="background:${color};width:28px;height:28px;font-size:10px">${esc(initial)}</div><strong>${esc(m.real_name || m.username)}</strong></div></td>
-      <td><input class="wl-input" type="number" min="0" data-member-id="${m.user_id}" data-field="img" value="${imgVal}" placeholder="0"></td>
-      <td><input class="wl-input" type="number" min="0" data-member-id="${m.user_id}" data-field="vid" value="${vidVal}" placeholder="0"></td>
-      <td class="wl-credits sys">${imageCredits > 0 ? imageCredits.toLocaleString() : '—'}</td>
-      <td class="wl-credits sys">${videoCredits > 0 ? videoCredits.toLocaleString() : '—'}</td>
-      <td class="wl-credits sys">${imgEff}</td>
-      <td class="wl-credits">${vidEff}</td>
-      <td><input class="wl-note" type="text" data-member-id="${m.user_id}" data-field="note" value="${esc(noteVal)}" placeholder="备注..."></td>
-      <td>${isFilled ? '<span class="wl-status-dot done"></span><span class="eff-badge good">已填</span>' : '<span class="wl-status-dot pending"></span><span class="eff-badge warn">待填</span>'}</td>
-    </tr>`;
-  }).join('');
-  const pending = members.length - filledCount;
-  $('wlSaveStatus').textContent = pending > 0 ? `${pending} 人待填写` : '全部已填写';
-  $('wlSummary').innerHTML = `图片合计 <strong>${totalImg}</strong> 张 · 视频 <strong>${totalVid}</strong> 秒`;
-}
+// [old renderWorkload removed — new version in Team Page section]
 
 if ($('wlTableBody')) $('wlTableBody').addEventListener('input', e => { if (e.target.classList.contains('wl-input') && parseFloat(e.target.value) < 0) e.target.value = 0; });
 
@@ -1397,7 +1333,7 @@ async function renderTeamPage() {
 
 // ===== Composite Render =====
 async function renderEffPage() { await loadEffRankingData(); renderEffKPI(); renderEffTable(); renderDeptChart(); renderEffTrend(); renderEffAlerts(); }
-async function renderTeamPage() { await loadEffRankingData(); renderTeamKPI(); renderTeamCards(); renderTeamBarChart(); renderTeamDailyChart(); renderWorkload(); }
+// [old renderTeamPage removed — new version in Team Page section]
 
 // ===== Init =====
 renderChart(); renderBarChart(); loadEfficiencyRanking();
