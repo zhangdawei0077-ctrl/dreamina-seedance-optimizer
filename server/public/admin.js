@@ -474,8 +474,12 @@ let currentCreditViewMode = 'type';
 
 function renderCreditsMonitor(users) {
   if (currentCreditViewMode === 'platform') { renderCreditsMonitorPlatform(); return; }
-  // Restore default header
-  $('creditTableHead').innerHTML = '<tr><th class="sortable" data-sort="name" data-type="string">员工 <span class="sort-icon">⇅</span></th><th class="sortable" data-sort="today" data-type="number">周期消耗 <span class="sort-icon">⇅</span></th><th>周期视频</th><th>周期图片</th><th class="sortable" data-sort="month" data-type="number">累计消耗 <span class="sort-icon">⇅</span></th><th>最近检测</th><th>操作</th></tr>';
+  const hasDate = creditDateStart || creditDateEnd;
+  const periodLabel = hasDate ? '周期消耗' : '今日消耗';
+  const videoLabel = hasDate ? '周期视频' : '今日视频';
+  const imageLabel = hasDate ? '周期图片' : '今日图片';
+  const totalTh = hasDate ? '' : '<th class="sortable" data-sort="month" data-type="number">本月消耗 <span class="sort-icon">⇅</span></th>';
+  $('creditTableHead').innerHTML = '<tr><th class="sortable" data-sort="name" data-type="string">员工 <span class="sort-icon">⇅</span></th><th class="sortable" data-sort="today" data-type="number">' + periodLabel + ' <span class="sort-icon">⇅</span></th><th>' + videoLabel + '</th><th>' + imageLabel + '</th>' + totalTh + '<th>最近检测</th><th>操作</th></tr>';
   const onlineCount = users.filter(u => u.online).length;
   const viewCredits = $('view-credits');
   if (viewCredits) {
@@ -492,7 +496,8 @@ function renderCreditsMonitor(users) {
     const lastCheck = u.last_check ? new Date(u.last_check).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     const periodClass = periodC > 3000 ? 'text-bold text-large text-danger' : 'text-bold text-large';
     const onlineTag = u.online ? '<span class="credit-type-tag video" style="background:var(--ok-bg);color:var(--ok)">在线</span>' : '';
-    return `<tr><td><strong>${esc(label)}</strong> ${onlineTag}</td><td class="${periodClass}">${periodC.toLocaleString()}</td><td class="text-sm">${periodVideo > 0 ? periodVideo.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-sm">${periodImage > 0 ? periodImage.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-bold">${totalC.toLocaleString()}</td><td class="text-sm text-muted">${lastCheck}</td><td><button class="btn btn-sm" data-action="view-credits" data-user-id="${u.user_id}" data-user-name="${esc(name)}">详情</button></td></tr>`;
+    const totalTd = hasDate ? '' : '<td class="text-bold">' + totalC.toLocaleString() + '</td>';
+    return '<tr><td><strong>' + esc(label) + '</strong> ' + onlineTag + '</td><td class="' + periodClass + '">' + periodC.toLocaleString() + '</td><td class="text-sm">' + (periodVideo > 0 ? periodVideo.toLocaleString() : '<span class="text-muted">0</span>') + '</td><td class="text-sm">' + (periodImage > 0 ? periodImage.toLocaleString() : '<span class="text-muted">0</span>') + '</td>' + totalTd + '<td class="text-sm text-muted">' + lastCheck + '</td><td><button class="btn btn-sm" data-action="view-credits" data-user-id="' + u.user_id + '" data-user-name="' + esc(name) + '">详情</button></td></tr>';
   }).join('');
 }
 
