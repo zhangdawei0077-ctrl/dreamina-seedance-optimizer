@@ -48,9 +48,34 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
         return true;
       }
     } catch (err) { console.error('[auth] checkAuth failed:', err.message); }
-    state.auth = null;
-    // 不删除 token，保留给下次重试
+    // token 无效 → 统一清理，不保留残留
+    await saveAuth(null);
     return false;
+  }
+
+  async function clearAuth() {
+    state.auth = null;
+    await chrome.storage.local.remove(AUTH_KEY);
+    window.__DreaminaStudio.EventBus.emit('auth:logout', {});
+  }
+
+  async function validateToken() {
+    const stored = await chrome.storage.local.get(AUTH_KEY);
+    if (!stored[AUTH_KEY]?.token) return null;
+    try {
+      const base = await getApiBase();
+      const resp = await sendBackgroundMessage({
+        type: 'dreaminaStudio:apiProxy',
+        url: `${base}/api/auth/me`,
+        method: 'GET',
+        headers: { Authorization: `Bearer ${stored[AUTH_KEY].token}` }
+      });
+      if (resp?.ok && resp?.data?.user) {
+        return { token: stored[AUTH_KEY].token, user: resp.data.user };
+      }
+    } catch {}
+    await clearAuth();
+    return null;
   }
 
   /* --- 导出 --- */
@@ -59,6 +84,8 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
     apiCall,
     loadAuth,
     saveAuth,
-    checkAuth
+    checkAuth,
+    clearAuth,
+    validateToken
   };
 })();

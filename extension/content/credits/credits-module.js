@@ -12,6 +12,9 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
   // ==================== 公用：上报 ====================
 
+  let _lastReportedCredits = null;
+  let _lastReportedTime = 0;
+
   async function ensureAccount() {
     if (state.dreaminaAccount) return;
     state.dreaminaAccount = await fetchDreaminaAccount();
@@ -20,40 +23,72 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
   async function reportCredits(credits, source) {
     if (credits === null || credits === undefined) return;
 
+    // 防抖：500ms 内同值不重复上报
+    const now = Date.now();
+    if (credits === _lastReportedCredits && (now - _lastReportedTime) < 500) return;
+    _lastReportedCredits = credits;
+    _lastReportedTime = now;
+
     await ensureAccount();
 
     EventBus.emit('credits:updated', { credits, platform: 'dreamina' });
 
-    if (state.auth?.token) {
-      await auth.apiCall('/api/credits/report', {
-        method: 'POST',
-        body: {
-          credits,
-          source,
-          dreamina_account: state.dreaminaAccount?.accountId || null,
-          dreamina_account_name: state.dreaminaAccount?.accountName || null
-        }
-      });
-    } else {
-      await cacheCreditsLocally(credits);
-    }
+    // 统一发给 background 上报（单通道）
+    chrome.runtime.sendMessage({
+      type: 'pointsDetected',
+      platform: 'dreamina',
+      platformName: 'dreamina',
+      points: credits,
+      source: source || 'dom',
+      timestamp: Date.now(),
+      url: window.location.href,
+      accountInfo: state.dreaminaAccount ? {
+        accountId: state.dreaminaAccount.accountId || null,
+        accountName: state.dreaminaAccount.accountName || null
+      } : null
+    }).catch(() => {});
   }
 
   // ==================== 公用：账户信息 ====================
 
   async function fetchDreaminaAccount() {
+    const ACCOUNT_URL = 'https://dreamina.capcut.com/passport/web/account/info/?aid=513641';
+
+    // 优先同源 fetch（cookie 一定对）
+    try {
+      const directResp = await fetch(ACCOUNT_URL, { credentials: 'include' });
+      if (directResp.ok) {
+        const data = await directResp.json();
+        if (data?.data) {
+          const d = data.data;
+          console.log('[Credits] Account fetched via direct:', d.user_id_str);
+          return {
+            accountId: d.user_id_str || d.uid || null,
+            accountName: d.connects?.[0]?.screen_name || d.screen_name || null,
+            _source: 'direct'
+          };
+        }
+      }
+      console.warn('[Credits] Direct account fetch failed:', directResp.status);
+    } catch (e) {
+      console.warn('[Credits] Direct account fetch error, falling back to background:', e.message);
+    }
+
+    // fallback: background 代理
     if (!sendBackgroundMessage) return null;
     try {
       const resp = await sendBackgroundMessage({
         type: 'dreaminaStudio:dreaminaApi',
-        url: 'https://dreamina.capcut.com/passport/web/account/info/?aid=513641',
+        url: ACCOUNT_URL,
         method: 'GET'
       });
       if (!resp?.ok || !resp?.data?.data) return null;
       const d = resp.data.data;
+      console.log('[Credits] Account fetched via background:', d.user_id_str);
       return {
         accountId: d.user_id_str || d.uid || null,
-        accountName: d.connects?.[0]?.screen_name || d.screen_name || null
+        accountName: d.connects?.[0]?.screen_name || d.screen_name || null,
+        _source: 'background'
       };
     } catch {
       return null;
@@ -73,7 +108,36 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
   }
 
   async function flushCachedCredits() {
-    return;
+    const stored = await chrome.storage.local.get(CREDITS_CACHE_KEY);
+    const cache = stored[CREDITS_CACHE_KEY] || {};
+    const entry = cache.dreamina;
+    if (!entry || typeof entry.credits !== 'number') return;
+
+    // 补填账号信息
+    if (!entry.accountId) {
+      await ensureAccount();
+      entry.accountId = state.dreaminaAccount?.accountId || null;
+      entry.accountName = state.dreaminaAccount?.accountName || null;
+    }
+
+    // 发给 background 统一上报
+    chrome.runtime.sendMessage({
+      type: 'pointsDetected',
+      platform: 'dreamina',
+      platformName: 'dreamina',
+      points: entry.credits,
+      source: 'cache',
+      timestamp: Date.now(),
+      url: window.location.href,
+      accountInfo: {
+        accountId: entry.accountId || null,
+        accountName: entry.accountName || null
+      }
+    }).catch(() => {});
+
+    // 清除已 flush 的缓存
+    delete cache.dreamina;
+    await chrome.storage.local.set({ [CREDITS_CACHE_KEY]: cache });
   }
 
   // ==================== 方式① 主力：网络拦截 ====================
@@ -158,23 +222,38 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
   // ==================== 方式② 备用：容器 DOM 抓取 ====================
 
+  let _domFailStreak = 0;
+
   function readCreditsFromDOM() {
     const container = document.querySelector('[class*="credit-amount-container"]');
-    if (!container) return null;
+    if (!container) {
+      console.warn('[Credits] DOM miss: credit-amount-container not found');
+      return null;
+    }
     const textEl = container.querySelector('[class*="credit-amount-text"]');
-    if (!textEl) return null;
-    const raw = textEl.textContent.trim();
+    if (!textEl) {
+      console.warn('[Credits] DOM miss: credit-amount-text not found in container');
+      return null;
+    }
+    // 去掉逗号、空格后再解析，防止 "1,234" → 1 的问题
+    const raw = textEl.textContent.replace(/[,，\s]/g, '').trim();
     const num = parseFloat(raw);
-    if (isNaN(num)) return null;
+    if (isNaN(num)) {
+      console.warn('[Credits] DOM parse fail:', textEl.textContent.trim());
+      return null;
+    }
     return Math.round(num * (raw.includes('K') ? 1000 : raw.includes('W') ? 10000 : 1));
   }
 
   let _domPollTimer = null;
+  const DOM_MAX_FAIL_STREAK = 10;
+  const DOM_SLOW_INTERVAL_MS = 30 * 60 * 1000;  // 连续失败后降速到30分钟
 
   async function runDomCycle() {
     for (let i = 0; i < DOM_RETRY_COUNT; i++) {
       const credits = readCreditsFromDOM();
       if (credits !== null) {
+        _domFailStreak = 0;
         console.log('[Credits] DOM备用:', credits, '| 第' + (i + 1) + '次 | source: dom');
         await reportCredits(credits, 'dom');
         return;
@@ -183,13 +262,19 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
         await new Promise(r => setTimeout(r, DOM_RETRY_DELAY_MS));
       }
     }
+    _domFailStreak++;
+    console.warn('[Credits] DOM all retries failed, streak:', _domFailStreak);
   }
 
   function startDomPolling() {
-    runDomCycle(); // 启动后先跑一轮
+    runDomCycle();
     _domPollTimer = setInterval(() => {
+      // 连续失败过多 → 降速
+      if (_domFailStreak >= DOM_MAX_FAIL_STREAK) {
+        return;
+      }
       runDomCycle();
-    }, DOM_POLL_INTERVAL_MS);
+    }, _domFailStreak >= DOM_MAX_FAIL_STREAK ? DOM_SLOW_INTERVAL_MS : DOM_POLL_INTERVAL_MS);
   }
 
   // ==================== 入口 & 事件 ====================
@@ -211,13 +296,7 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
     if (credits !== null) {
       valEl.textContent = String(credits);
-      if (state.auth?.token) {
-        try {
-          await auth.apiCall('/api/credits/report', { method: 'POST', body: { credits, source: 'dom' } });
-        } catch {}
-      } else {
-        await cacheCreditsLocally(credits);
-      }
+      await reportCredits(credits, 'dom');
       return;
     }
     valEl.textContent = '未检测到';
@@ -228,11 +307,16 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
   });
 
   EventBus.on('auth:login', () => {
+    flushCachedCredits();
     runDomCycle();
   });
 
-  // background alarm 触发 → 跑一轮DOM
+  // popup 登录成功后触发缓存上报
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.type === 'auth:token_stored') {
+      flushCachedCredits();
+      return;
+    }
     if (message?.action === 'detectPoints') {
       (async () => {
         const credits = readCreditsFromDOM();

@@ -301,9 +301,14 @@ async function reportPointsToServer(data) {
         account_id: data.accountInfo?.accountId || null
       })
     });
-    if (resp.ok) console.log('[DS Background] Points reported:', data.platform, data.points);
+    if (resp.ok) {
+      console.log('[DS Background] Points reported:', data.platform, data.points);
+      return { ok: true };
+    }
+    return { ok: false, error: `Server returned ${resp.status}` };
   } catch (e) {
     console.warn('[DS Background] Report failed:', e.message);
+    return { ok: false, error: e.message };
   }
 }
 
@@ -384,11 +389,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   async function run() {
     // ---- 积分检测结果（来自 content script） ----
     if (message.type === 'pointsDetected') {
-      if (message.platform === 'dreamina' || message.platformName === 'dreamina') {
-        return { ok: true, skipped: 'dreamina-dom-only' };
-      }
-      await reportPointsToServer(message);
-      return { ok: true };
+      const result = await reportPointsToServer(message);
+      return result;
     }
 
     // ---- API 代理 ----
@@ -433,6 +435,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         credentials: 'include'
       });
       const data = await resp.json().catch(() => null);
+      if (!resp.ok) {
+        console.warn('[DS Background] dreaminaApi failed:', message.url, resp.status, JSON.stringify(data).substring(0, 200));
+      }
       return { ok: resp.ok, status: resp.status, data };
     }
 
@@ -475,17 +480,43 @@ let _dlTime = 0;
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'DOWNLOAD') {
-    _dlFilename = request.filename || `dreamina_video_${Date.now()}.mp4`;
-    _dlTime = Date.now();
-    chrome.downloads.download({
-      url: request.url,
-      filename: _dlFilename,
-      saveAs: true
-    }, (downloadId) => {
-      if (chrome.runtime.lastError) {
-        console.error("Download error:", chrome.runtime.lastError.message);
+    (async () => {
+      try {
+        // 鉴权：校验 token 有效性
+        const auth = await chrome.storage.local.get('dreaminaStudioAuthV1');
+        const token = auth.dreaminaStudioAuthV1?.token;
+        if (!token) {
+          sendResponse({ ok: false, error: '未登录，请先登录后再下载。' });
+          return;
+        }
+        const apiBase = await getApiBase();
+        const resp = await fetch(`${apiBase}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!resp.ok) {
+          // token 无效 → 清理
+          await chrome.storage.local.remove('dreaminaStudioAuthV1');
+          sendResponse({ ok: false, error: '登录已过期，请重新登录。' });
+          return;
+        }
+
+        _dlFilename = request.filename || `dreamina_video_${Date.now()}.mp4`;
+        _dlTime = Date.now();
+        chrome.downloads.download({
+          url: request.url,
+          filename: _dlFilename,
+          saveAs: true
+        }, (downloadId) => {
+          if (chrome.runtime.lastError) {
+            console.error("Download error:", chrome.runtime.lastError.message);
+          }
+        });
+        sendResponse({ ok: true });
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
       }
-    });
+    })();
+    return true;  // 异步响应
   }
 });
 

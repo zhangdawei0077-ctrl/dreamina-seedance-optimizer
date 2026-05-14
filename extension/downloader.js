@@ -357,20 +357,21 @@ function addBtnToContainer(container, downloadUrl, filename="video") {
         e.preventDefault();
         e.stopPropagation();
 
-        const stored = await chrome.storage.local.get('dreaminaStudioAuthV1');
-        if (!stored.dreaminaStudioAuthV1?.token) {
-          showAuthRequiredTip(e);
-          return;
-        }
-
-        chrome.runtime.sendMessage({
-            action: 'DOWNLOAD',
-            url: downloadUrl,
-            filename: buildSemanticFilename(filename)
-        });
-
         btn.classList.add('is-busy');
-        setTimeout(() => { btn.classList.remove('is-busy'); }, 2000);
+        try {
+          const resp = await chrome.runtime.sendMessage({
+              action: 'DOWNLOAD',
+              url: downloadUrl,
+              filename: buildSemanticFilename(filename)
+          });
+          if (!resp?.ok) {
+            showAuthRequiredTip(e);
+          }
+        } catch {
+          showAuthRequiredTip(e);
+        } finally {
+          setTimeout(() => { btn.classList.remove('is-busy'); }, 2000);
+        }
     });
 
     container.appendChild(btn);

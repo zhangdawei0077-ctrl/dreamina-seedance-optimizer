@@ -64,6 +64,8 @@ async function checkAuth() {
   } catch (err) {
     console.error('[popup] checkAuth failed:', err.message);
   }
+  // token 无效 → 清理，不保留残留
+  await chrome.storage.local.remove(AUTH_KEY);
   return null;
 }
 
@@ -105,6 +107,13 @@ async function handleLogin() {
     });
     if (data?.ok && data.token) {
       await chrome.storage.local.set({ [AUTH_KEY]: { token: data.token, user: data.user } });
+      // 通知所有 content script 登录完成
+      try {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        for (const tab of tabs) {
+          chrome.tabs.sendMessage(tab.id, { type: 'auth:token_stored' }).catch(() => {});
+        }
+      } catch {}
       window.close();
     } else {
       throw new Error(data?.error || '登录失败。');

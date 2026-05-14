@@ -649,7 +649,7 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
   /* --- 导出 --- */
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area === 'local' && changes.dreaminaStudioAuthV1 && !changes.dreaminaStudioAuthV1.newValue) {
       ensureLoginPrompt();
       const root = document.getElementById(DOCK_ID);
@@ -657,8 +657,14 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
     }
     if (area === 'local' && changes.dreaminaStudioAuthV1?.newValue?.token) {
       removeLoginPrompt();
+      // 登录成功 → 触发缓存积分上报
+      const { flushCachedCredits } = window.__DreaminaStudio.credits || {};
+      if (flushCachedCredits) flushCachedCredits();
+      const { tryReportCached } = window.__DreaminaStudio.platformCredits || {};
+      if (tryReportCached) tryReportCached();
+      // 如果Dock还未创建，重新初始化
       if (!document.getElementById(DOCK_ID)) {
-        location.reload();
+        init();
       }
     }
   });

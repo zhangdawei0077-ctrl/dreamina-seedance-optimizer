@@ -319,20 +319,24 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
 
     for (const [platformId, entry] of entries) {
       if (!entry.credits && entry.credits !== 0) continue;
-      try {
-        await auth.apiCall('/api/credits/report', {
-          method: 'POST',
-          body: {
-            credits: entry.credits,
-            source: 'auto',
-            platform: platformId,
-            account_id: entry.accountId || null,
-            dreamina_account: entry.accountId || null,
-            dreamina_account_name: entry.accountName || null
-          }
-        });
-      } catch {}
+      // 统一发给 background 上报（单通道）
+      chrome.runtime.sendMessage({
+        type: 'pointsDetected',
+        platform: platformId,
+        platformName: platformId,
+        points: entry.credits,
+        source: 'cache',
+        timestamp: Date.now(),
+        url: window.location.href,
+        accountInfo: {
+          accountId: entry.accountId || null,
+          accountName: entry.accountName || null
+        }
+      }).catch(() => {});
+      // 清除已上报的缓存
+      delete cache[platformId];
     }
+    await chrome.storage.local.set({ [CREDITS_CACHE_KEY]: cache });
   }
 
   async function hasAuth() {
@@ -396,11 +400,6 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
       url: window.location.href,
       accountInfo: account
     }).catch(() => {});
-
-    // 同时本地检查登录状态直接上报
-    if (auth?.apiCall && (window.__DreaminaStudio.state?.auth?.token || await hasAuth())) {
-      await tryReportCached();
-    }
 
     return { credits, account };
   }
