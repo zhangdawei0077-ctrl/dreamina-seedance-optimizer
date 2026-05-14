@@ -974,8 +974,6 @@ async function loadEfficiencyRanking() {
 // effTrendData now computed from effRankingData in renderEffTrend
 const effTrendData = { img: [], vid: [], all: [] };
 const effTypeLabels = { img: '图片效率', vid: '视频效率', all: '综合效率' };
-let currentEffType = 'img';
-let currentPeriod = 'month';
 
 function getEffVal(m, type) { return type === 'img' ? m.img_eff : type === 'vid' ? m.vid_eff : ((m.img_eff + m.vid_eff) / 2); }
 function calcGroupAvg(members, type) { if (!members.length) return 0; return members.reduce((s, m) => s + getEffVal(m, type), 0) / members.length; }
@@ -1037,11 +1035,11 @@ function renderDeptChart() {
   });
   const groups = Object.entries(groupMap);
   const data = groups.map(([dept, d]) => {
-    const vals = d.members.map(m => currentEffType === 'img' ? m.img_eff : currentEffType === 'vid' ? m.vid_eff : (m.img_eff + m.vid_eff) / 2);
+    const vals = d.members.map(m => 'all' === 'img' ? m.img_eff : 'all' === 'vid' ? m.vid_eff : (m.img_eff + m.vid_eff) / 2);
     const avg = vals.reduce((s, v) => s + v, 0) / (vals.length || 1);
     return { dept, avg };
   });
-  $('deptChartSummary').textContent = `\u672c\u6708\u5404\u56e2\u961f${effTypeLabels[currentEffType]}\u5bf9\u6bd4`;
+  $('deptChartSummary').textContent = `\u672c\u6708\u5404\u56e2\u961f${effTypeLabels['all']}\u5bf9\u6bd4`;
   const maxV = Math.max(...data.map(d => d.avg)) * 1.2 || 1;
   const W = 500, H = 260, pL = 70, pR = 20, pT = 20, pB = 30;
   const barH = Math.min(50, (H - pT - pB) / data.length * 0.6); const gap = (H - pT - pB) / data.length;
@@ -1058,9 +1056,9 @@ function renderDeptChart() {
 function renderEffTrend() {
   // Compute from API data: use avg efficiency of all visible users as trend value
   const list = effRankingData;
-  const avg = list.length ? list.reduce((s, m) => s + getEffVal(m, currentEffType), 0) / list.length : 0;
+  const avg = list.length ? list.reduce((s, m) => s + getEffVal(m, 'all'), 0) / list.length : 0;
   const vals = [avg * 0.95, avg * 0.97, avg, avg * 1.02].map(v => Math.max(0, v));
-  const typeLabel = effTypeLabels[currentEffType];
+  const typeLabel = effTypeLabels['all'];
   $('trendChartSummary').textContent = `\u672c\u6708${typeLabel}\u8d8b\u52bf\uff08\u57fa\u4e8e ${list.length} \u4eba\u6570\u636e\uff09`;
   const W = 500, H = 260, pL = 50, pR = 15, pT = 20, pB = 30;
   const maxV = Math.max(...vals) * 1.3 || 1;
@@ -1112,19 +1110,6 @@ function openEffDetail(username) {
 }
 
 $('effTableBody').addEventListener('click', e => { const row = e.target.closest('[data-eff-user]'); if (row) openEffDetail(row.dataset.effUser); });
-// ===== Eff Type/Time Tabs =====
-if ($('effTypeTabs')) $('effTypeTabs').addEventListener('click', e => {
-  const btn = e.target.closest('.eff-type-tab'); if (!btn) return;
-  document.querySelectorAll('.eff-type-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active');
-  currentEffType = btn.dataset.type; renderEffPage();
-});
-if ($('effTimeTabs')) $('effTimeTabs').addEventListener('click', e => {
-  const btn = e.target.closest('.date-tab'); if (!btn) return;
-  if (btn.dataset.period === currentPeriod) return;
-  document.querySelectorAll('#effTimeTabs .date-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active');
-  currentPeriod = btn.dataset.period; renderEffPage();
-});
-
 // ===== Export CSV =====
 if ($('exportBtn')) $('exportBtn').addEventListener('click', () => {
   const list = effRankingData;
