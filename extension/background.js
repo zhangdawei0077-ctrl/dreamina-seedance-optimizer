@@ -84,13 +84,20 @@ async function injectCookies(savedCookies, storeId, host) {
 
 // ===== 服务端配置 =====
 
-const BACKEND_URL = 'http://47.94.22.197/dreamina';
+const DEFAULT_API_BASE = 'http://localhost:3001/dreamina';
+const API_BASE_STORAGE_KEY = 'dreamina_api_base';
+
+async function getApiBase() {
+  const stored = await chrome.storage.local.get(API_BASE_STORAGE_KEY);
+  return stored[API_BASE_STORAGE_KEY] || DEFAULT_API_BASE;
+}
 
 let detectionIntervalMinutes = 30;
 
 async function syncRemoteConfig() {
   try {
-    const resp = await fetch(`${BACKEND_URL}/api/plugin/config`);
+    const apiBase = await getApiBase();
+    const resp = await fetch(`${apiBase}/api/plugin/config`);
     if (!resp.ok) return;
     const data = await resp.json();
     if (data?.ok && data.config?.detection_interval) {
@@ -281,7 +288,8 @@ async function reportPointsToServer(data) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
-    const resp = await fetch(`${BACKEND_URL}/api/credits/report`, {
+    const apiBase = await getApiBase();
+    const resp = await fetch(`${apiBase}/api/credits/report`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

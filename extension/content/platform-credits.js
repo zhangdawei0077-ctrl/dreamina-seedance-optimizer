@@ -139,6 +139,21 @@ window.__DreaminaStudio = window.__DreaminaStudio || {};
     if (code !== 0 && code !== '0' && code !== undefined && code !== null) return null;
     const d = data.data || data.result || data;
     if (!d || typeof d !== 'object') return null;
+
+    // 优先检查 credits_detail 结构，确保 vip_credit 与 residual_credits 一致
+    try {
+      const vipCredits = d?.credits_detail?.vip_credits;
+      if (Array.isArray(vipCredits) && vipCredits.length) {
+        const item = vipCredits[0];
+        const vip = asNonNegativeNumber(item?.vip_credit);
+        const residual = asNonNegativeNumber(item?.residual_credits);
+        if (vip !== null && residual !== null && vip === residual) return vip;
+        if (vip !== null && residual !== null && vip !== residual) {
+          console.warn('[PlatformCredits] vip_credit !== residual_credits, skip:', vip, residual);
+        }
+      }
+    } catch {}
+
     if (typeof d.credit === 'number' && d.credit >= 0) return d.credit;
     if (typeof d.credits === 'number' && d.credits >= 0) return d.credits;
     if (typeof d.balance === 'number' && d.balance >= 0) return d.balance;
