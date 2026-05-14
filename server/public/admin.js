@@ -470,7 +470,12 @@ roleFilterPopover.addEventListener('click', e => {
 document.addEventListener('click', () => { roleFilterPopover.style.display = 'none'; roleFilterBtn.classList.remove('active'); });
 
 // ===== Credits Monitor =====
+let currentCreditViewMode = 'type';
+
 function renderCreditsMonitor(users) {
+  if (currentCreditViewMode === 'platform') { renderCreditsMonitorPlatform(); return; }
+  // Restore default header
+  $('creditTableHead').innerHTML = '<tr><th class="sortable" data-sort="name" data-type="string">员工 <span class="sort-icon">⇅</span></th><th class="sortable" data-sort="today" data-type="number">周期消耗 <span class="sort-icon">⇅</span></th><th>周期视频</th><th>周期图片</th><th class="sortable" data-sort="month" data-type="number">累计消耗 <span class="sort-icon">⇅</span></th><th>最近检测</th><th>操作</th></tr>';
   const onlineCount = users.filter(u => u.online).length;
   const viewCredits = $('view-credits');
   if (viewCredits) {
@@ -490,6 +495,44 @@ function renderCreditsMonitor(users) {
     return `<tr><td><strong>${esc(label)}</strong> ${onlineTag}</td><td class="${periodClass}">${periodC.toLocaleString()}</td><td class="text-sm">${periodVideo > 0 ? periodVideo.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-sm">${periodImage > 0 ? periodImage.toLocaleString() : '<span class="text-muted">0</span>'}</td><td class="text-bold">${totalC.toLocaleString()}</td><td class="text-sm text-muted">${lastCheck}</td><td><button class="btn btn-sm" data-action="view-credits" data-user-id="${u.user_id}" data-user-name="${esc(name)}">详情</button></td></tr>`;
   }).join('');
 }
+
+async function renderCreditsMonitorPlatform() {
+  $('creditTableHead').innerHTML = '<tr><th>员工</th><th>即梦周期</th><th>即梦累计</th><th>LibTV周期</th><th>LibTV累计</th><th>Lovart周期</th><th>Lovart累计</th><th>最近检测</th><th>操作</th></tr>';
+  const platforms = ['dreamina', 'libtv', 'lovart'];
+  const names = { dreamina: '即梦', libtv: 'LibTV', lovart: 'Lovart' };
+  const results = await Promise.all(platforms.map(p => api('GET', 'admin/credits/monitor?platform=' + p)));
+  const userMap = {};
+  results.forEach((r, i) => {
+    if (!r || !r.ok) return;
+    (r.users || []).forEach(u => {
+      if (!userMap[u.user_id]) userMap[u.user_id] = { user_id: u.user_id, username: u.username, real_name: u.real_name, online: u.online, last_check: u.last_check };
+      userMap[u.user_id][platforms[i] + '_period'] = parseInt(u.period_credits) || 0;
+      userMap[u.user_id][platforms[i] + '_total'] = parseInt(u.total_credits) || 0;
+    });
+  });
+  const users = Object.values(userMap).filter(u => (u.dreamina_period || u.dreamina_total || u.libtv_period || u.libtv_total || u.lovart_period || u.lovart_total));
+  dom.creditTableBody.innerHTML = users.map(u => {
+    const name = u.real_name || u.username;
+    const lastCheck = u.last_check ? new Date(u.last_check).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const onlineTag = u.online ? '<span class="credit-type-tag video" style="background:var(--ok-bg);color:var(--ok)">在线</span>' : '';
+    return '<tr><td><strong>' + esc(name) + '</strong> ' + onlineTag + '</td>' +
+      '<td>' + (u.dreamina_period || 0).toLocaleString() + '</td><td>' + (u.dreamina_total || 0).toLocaleString() + '</td>' +
+      '<td>' + (u.libtv_period || 0).toLocaleString() + '</td><td>' + (u.libtv_total || 0).toLocaleString() + '</td>' +
+      '<td>' + (u.lovart_period || 0).toLocaleString() + '</td><td>' + (u.lovart_total || 0).toLocaleString() + '</td>' +
+      '<td class="text-sm text-muted">' + lastCheck + '</td>' +
+      '<td><button class="btn btn-sm" data-action="view-credits" data-user-id="' + u.user_id + '" data-user-name="' + esc(name) + '">详情</button></td></tr>';
+  }).join('');
+}
+
+// Toggle view mode
+const _creditViewMode = $('creditViewMode');
+if (_creditViewMode) _creditViewMode.addEventListener('click', e => {
+  const btn = e.target.closest('[data-mode]'); if (!btn) return;
+  _creditViewMode.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCreditViewMode = btn.dataset.mode;
+  loadCreditsMonitor();
+});
 
 dom.creditTableBody.addEventListener('click', e => {
   const btn = e.target.closest('[data-action="view-credits"]');

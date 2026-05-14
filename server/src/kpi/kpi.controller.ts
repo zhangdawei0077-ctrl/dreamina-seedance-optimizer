@@ -18,7 +18,7 @@ export class KpiController {
 
   @Get('credits/monitor')
   getMonitor(@CurrentUser() user: any, @Query() query: any) {
-    return this.kpiService.getMonitor(user, query.groupId, query.startDate, query.endDate);
+    return this.kpiService.getMonitor(user, query.groupId, query.startDate, query.endDate, query.platform);
   }
 
   @Get('credits/user/:userId/timeline')

@@ -92,7 +92,7 @@ export class KpiService {
     };
   }
 
-  async getMonitor(user: any, groupId?: number, startDate?: string, endDate?: string) {
+  async getMonitor(user: any, groupId?: number, startDate?: string, endDate?: string, platform?: string) {
     validateDate(startDate, 'startDate');
     validateDate(endDate, 'endDate');
 
@@ -105,6 +105,11 @@ export class KpiService {
     const todayEnd = startDate && endDate ? `'${endDate}'::date + INTERVAL '1 day'` : (startDate ? `'${startDate}'::date + INTERVAL '1 day'` : "CURRENT_DATE + INTERVAL '1 day'");
     const accumStart = startDate ? `'${startDate}'::date` : "DATE_TRUNC('month', CURRENT_DATE)";
 
+    if (platform && !['dreamina', 'libtv', 'lovart'].includes(platform)) {
+      throw new BadRequestException('platform 必须是 dreamina、libtv 或 lovart');
+    }
+    const platformFilter = platform ? `AND platform = '${platform}'` : '';
+
     let groupFilter = '';
     const params: any[] = [];
     if (gid) {
@@ -114,12 +119,12 @@ export class KpiService {
 
     const result = await this.pool.query(`
       SELECT u.id AS user_id, u.username, u.real_name, u.group_id, u.is_leader, g.name AS group_name,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 ${DREAMINA_DOM_ONLY}) AS period_credits,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 ${DREAMINA_DOM_ONLY}) AS total_credits,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY}) AS period_image,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY}) AS period_video,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY}) AS total_image,
-        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY}) AS total_video,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 ${DREAMINA_DOM_ONLY} ${platformFilter}) AS period_credits,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 ${DREAMINA_DOM_ONLY} ${platformFilter}) AS total_credits,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY} ${platformFilter}) AS period_image,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${todayStart} AND created_at < ${todayEnd} AND change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY} ${platformFilter}) AS period_video,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 AND credit_type = 'image' ${DREAMINA_DOM_ONLY} ${platformFilter}) AS total_image,
+        (SELECT COALESCE(SUM(ABS(change_amount)), 0) FROM credits_history WHERE user_id = u.id AND created_at >= ${accumStart} AND change_amount < 0 AND credit_type = 'video' ${DREAMINA_DOM_ONLY} ${platformFilter}) AS total_video,
         (SELECT credits FROM credits_history WHERE user_id = u.id ORDER BY created_at DESC LIMIT 1) AS current_credits,
         (SELECT created_at FROM credits_history WHERE user_id = u.id ORDER BY created_at DESC LIMIT 1) AS last_check
       FROM users u LEFT JOIN groups g ON g.id = u.group_id
