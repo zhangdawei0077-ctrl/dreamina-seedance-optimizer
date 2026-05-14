@@ -142,7 +142,7 @@
                 <button class="date-tab active" data-range="month">本月</button>
               </div>
             </div>
-            <div class="section-summary">本月累计消耗 <strong>37,200</strong> 积分，日均 <strong>1,240</strong> 积分，峰值出现在 5 日（1,680 积分）。</div>
+            <div class="section-summary" id="chartSummary">本月累计消耗 <strong id="chartMonthTotal">--</strong> 积分，日均 <strong id="chartMonthAvg">--</strong> 积分，峰值出现在 <strong id="chartPeakDay">--</strong> 日（<strong id="chartPeakVal">--</strong> 积分）。</div>
             <div class="chart-area" id="chartArea">
               <svg viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" id="chartSvg"></svg>
               <div class="chart-tooltip" id="chartTooltip"></div>
@@ -156,7 +156,7 @@
               <h3>月度积分消耗</h3>
               <span class="text-sm text-muted">近 6 个月</span>
             </div>
-            <div class="section-summary">近 6 个月累计消耗 <strong>196,400</strong> 积分，月均 <strong>32,733</strong> 积分。</div>
+            <div class="section-summary" id="barChartSummary">近 6 个月累计消耗 <strong id="barTotal">--</strong> 积分，月均 <strong id="barAvg">--</strong> 积分。</div>
             <div class="bar-chart-area" id="barChartArea">
               <svg viewBox="0 0 500 260" preserveAspectRatio="xMidYMid meet" id="barChartSvg"></svg>
               <div class="bar-tooltip" id="barTooltip"></div>
@@ -184,7 +184,7 @@
                 <a href="#" onclick="document.querySelector('[data-view=prompts]').click();return false" class="text-sm text-muted">查看全部 →</a>
               </div>
               <div class="section-body">
-                <div class="record-list">
+                <div class="record-list" id="overviewPromptList">
                   <div class="record-item"><div class="record-dot blue"></div><div class="record-text">系统就绪，等待数据上报...</div></div>
                 </div>
               </div>
@@ -465,13 +465,36 @@
             <h1>我的团队</h1>
             <div class="sub">团队 · 组员效率管理</div>
           </div>
+          <div class="page-header-actions admin-only">
+            <select id="teamGroupSelect" class="usr-group-select" style="min-width:140px"></select>
+          </div>
         </div>
 
         <!-- Team Overview -->
         <div class="eff-kpi-row" id="teamKPIRow"></div>
 
-        <!-- Member Cards -->
-        <div class="team-cards" id="teamCards"></div>
+        <!-- Dual Col: Credit Breakdown + Ranking -->
+        <div class="dual-col" style="margin-bottom:24px">
+          <div class="card-section">
+            <div class="section-header"><h3>积分消耗明细</h3></div>
+            <div class="section-body"><div id="teamCreditBreakdown"></div></div>
+          </div>
+          <div class="card-section">
+            <div class="section-header"><h3>团队效率排行</h3></div>
+            <div class="section-body">
+              <div class="ranking-list ranking-scroll" id="teamRankingBody"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Credit Monitor Table -->
+        <div class="table-wrap" style="margin-bottom:24px">
+          <div class="toolbar"><div class="toolbar-left"><strong>积分监控明细</strong></div></div>
+          <table>
+            <thead><tr><th>员工</th><th>周期消耗</th><th>累计消耗</th><th>周期图片</th><th>周期视频</th><th>最后检测</th><th>状态</th></tr></thead>
+            <tbody id="teamMonitorBody"></tbody>
+          </table>
+        </div>
 
         <!-- Daily Workload Input -->
         <div class="wl-section">
